@@ -1,5 +1,5 @@
 import { type Dispatch, type MutableRefObject, type SetStateAction, useCallback, useEffect, useRef, useState } from 'react'
-import type { ArchivePreview, RestoreResult, ScanResult } from '@shared/layoutVault'
+import type { ArchivePreview, ExportResult, RestoreResult, ScanResult } from '@shared/layoutVault'
 
 const ROOT_KEY = 'eq.layoutVault.root'
 const SELECTION_KEY = 'eq.layoutVault.selected'
@@ -85,19 +85,26 @@ function useVaultScan(alive: Alive) {
 }
 
 function useVaultExport(root: string, selected: Set<string>, actions: VaultActions) {
-  return async (): Promise<void> => {
+  const [lastExport, setLastExport] = useState<ExportResult | null>(null)
+
+  async function exportSelected(): Promise<void> {
     if (!root || selected.size === 0) return
     actions.setBusy(true)
     actions.setError('')
     try {
       const result = await window.eq.vaultExport(root, [...selected])
-      if (result) actions.setNotice(`Exported ${result.itemCount} items and ${result.fileCount} files to ${result.path}`)
+      if (result) {
+        setLastExport(result)
+        actions.setNotice(`Exported ${result.itemCount} items and ${result.fileCount} files to ${result.path}`)
+      }
     } catch (cause) {
       actions.setError(messageOf(cause))
     } finally {
       if (actions.alive.current) actions.setBusy(false)
     }
   }
+
+  return { exportSelected, lastExport }
 }
 
 function useVaultArchive(root: string, actions: VaultActions, load: (root: string) => Promise<void>) {
@@ -106,6 +113,8 @@ function useVaultArchive(root: string, actions: VaultActions, load: (root: strin
   const [restored, setRestored] = useState<RestoreResult | null>(null)
 
   async function openArchive(): Promise<void> {
+    if (!root) return
+    actions.setBusy(true)
     actions.setError('')
     try {
       const result = await window.eq.vaultOpenArchive()
@@ -113,8 +122,11 @@ function useVaultArchive(root: string, actions: VaultActions, load: (root: strin
       setArchive(result)
       setImportSelected(new Set(result.items.filter((item) => item.defaultSelected && !item.sensitive).map((item) => item.id)))
       setRestored(null)
+      actions.setNotice(`Verified ${result.archiveName}: ${result.items.length} items. Nothing has been restored.`)
     } catch (cause) {
       actions.setError(messageOf(cause))
+    } finally {
+      if (actions.alive.current) actions.setBusy(false)
     }
   }
 
@@ -153,7 +165,7 @@ export function useLayoutVault() {
   useEffect(() => () => { alive.current = false }, [])
   const scan = useVaultScan(alive)
   const actions = { alive, setBusy: scan.setBusy, setError: scan.setError, setNotice: scan.setNotice }
-  const exportSelected = useVaultExport(scan.root, scan.selected, actions)
+  const exported = useVaultExport(scan.root, scan.selected, actions)
   const archive = useVaultArchive(scan.root, actions, scan.load)
-  return { ...scan, ...archive, exportSelected }
+  return { ...scan, ...archive, exportSelected: exported.exportSelected, lastExport: exported.lastExport }
 }

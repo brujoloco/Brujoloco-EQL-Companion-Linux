@@ -1,5 +1,7 @@
-import { mkdirSync, writeFileSync } from 'node:fs'
+import { mkdirSync, statSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
+import { exportVault, previewArchive } from '../../src/main/layoutVault/archive'
+import { scanGame } from '../../src/main/layoutVault/scan'
 import { check, countOf, dumpArtifacts, failures, reportRun } from './appHarness.mjs'
 import { launchOnFixture, stageFixture } from './logFixture.mjs'
 import { mainWindow } from './appWindow.mjs'
@@ -13,22 +15,51 @@ async function main(): Promise<void> {
   mkdirSync(join(log.installDir, 'uifiles', 'default'), { recursive: true })
   writeFileSync(join(log.installDir, 'eqclient.ini'), '[VideoMode]\nWidth=1280\n')
   writeFileSync(join(log.installDir, 'AutoChannels.txt'), 'private-channel\n')
+  const stagedScan = await scanGame(log.installDir)
+  const archiveName = 'rivervale-layout-vault.zip'
+  const archivePath = join(log.installDir, archiveName)
+  await exportVault(log.installDir, new Set(stagedScan.items.map((item) => item.id)), archivePath)
   const launch = await launchOnFixture(log, {
     env: { EQL_GAME_ROOT: log.installDir },
     waitForEngine: false
   })
+  let errorPage: import('playwright-core').Page | null = null
   try {
     const page = await mainWindow(launch.app)
+    errorPage = page
     await page.click('[data-testid="nav-layoutVault"]')
     await page.waitForSelector('[data-testid="vault-item"]', { timeout: 30_000 })
     const items = await countOf(page, '[data-testid="vault-item"]')
     check('Layout Vault opens inside Companion and scans the staged install', items >= 3, `${items} items`)
+    check('Export is the initial nested workspace', await page.locator('[data-testid="vault-tab-export"]').getAttribute('aria-selected') === 'true')
+    check('the export workspace explains its suggested archive filename', (await page.locator('[data-testid="vault-export-file"]').innerText()).endsWith('.zip'))
+    const importBox = await page.locator('[data-testid="vault-import"]').boundingBox()
+    const exportBox = await page.locator('[data-testid="vault-export"]').boundingBox()
+    check('Import stays on the left and Export on the right', importBox !== null && exportBox !== null && importBox.x < exportBox.x)
     check('optional logs stay unselected after the initial scan', !(await summary(page)).startsWith(`${items} of ${items}`), await summary(page))
     check('sensitive channel data is opt-in even when the catalog marks it exportable', !(await page.locator('[data-item-id="AutoChannels.txt"] input').isChecked()))
     check('the initial selection shows no sensitive-data warning', await countOf(page, '[data-testid="vault-sensitive-warning"]') === 0)
     const rootBox = await page.locator('[data-testid="vault-root"]').boundingBox()
     check('the game folder path has a full readable row', rootBox !== null && rootBox.height >= 20, `${String(rootBox?.height)} px`)
 
+    await page.click('[data-testid="vault-tab-import"]')
+    await page.waitForSelector('[data-testid="vault-import-empty"]')
+    check('Import has a distinct empty workspace before a file is chosen', (await page.locator('[data-testid="vault-import-empty"]').innerText()).includes('No archive selected'))
+    await launch.app.evaluate(({ dialog }, filePath) => {
+      Object.defineProperty(dialog, 'showOpenDialog', {
+        configurable: true,
+        value: structuredClone.bind(null, { canceled: false, filePaths: [filePath] })
+      })
+    }, archivePath)
+    await page.click('[data-testid="vault-import"]')
+    await page.waitForSelector('[data-testid="vault-import-file"]')
+    check('the import workspace names the loaded archive', await page.locator('[data-testid="vault-import-file"]').innerText() === archiveName)
+    check('the import workspace shows the selected restore destination', (await page.locator('[data-testid="vault-import-destination"]').innerText()).includes(log.installDir))
+    check('the import workspace lists every archived item', await countOf(page, '[data-testid="vault-import-item"]') === stagedScan.items.length)
+    check('sensitive archive data stays unselected by default', !(await page.locator('[data-testid="vault-import-item"][data-item-id="AutoChannels.txt"] input').isChecked()))
+    check('the import selection summary explains what would be restored', (await page.locator('[data-testid="vault-import-selection-summary"]').innerText()).startsWith('1 items selected'))
+
+    await page.click('[data-testid="vault-tab-export"]')
     await page.click('[data-testid="vault-select-all"]')
     check('Select all selects every scanned item', (await summary(page)).startsWith(`${items} of ${items}`), await summary(page))
     check('Select all becomes Clear all', (await page.locator('[data-testid="vault-select-all"]').innerText()).toLowerCase() === 'clear all')
@@ -41,6 +72,23 @@ async function main(): Promise<void> {
     check('Export selected is disabled with an empty selection', await page.locator('[data-testid="vault-export"]').isDisabled())
 
     await page.click('[data-testid="vault-select-all"]')
+    await page.click('[data-testid="vault-tab-import"]')
+    check('the loaded archive survives an export workspace visit', await page.locator('[data-testid="vault-import-file"]').innerText() === archiveName)
+    const exportPath = join(log.installDir, 'Rivervale-custom.zip')
+    await launch.app.evaluate(({ dialog }, filePath) => {
+      Object.defineProperty(dialog, 'showSaveDialog', {
+        configurable: true,
+        value: structuredClone.bind(null, { canceled: false, filePath })
+      })
+    }, exportPath)
+    await page.click('[data-testid="vault-export"]')
+    await page.click('[data-testid="vault-tab-export"]')
+    await page.waitForFunction(() => document.querySelector('[data-testid="vault-export-file"]')?.textContent === 'Rivervale-custom.zip')
+    check('the export workspace names the last exported archive', await page.locator('[data-testid="vault-export-file"]').innerText() === 'Rivervale-custom.zip')
+    check('the export workspace shows the confirmed destination', await page.locator('[data-testid="vault-export-destination"]').innerText() === exportPath)
+    const exportedPreview = await previewArchive(exportPath)
+    check('the global action creates a real checksummed ZIP in the staged install', exportedPreview.items.length === items && statSync(exportPath).size > 0)
+
     await page.click('[data-testid="nav-maps"]')
     await page.waitForSelector('[data-testid="layout-vault"]', { state: 'detached' })
     await page.click('[data-testid="nav-layoutVault"]')
@@ -49,6 +97,9 @@ async function main(): Promise<void> {
     check('the scan survives a tab switch without showing an empty state', await countOf(page, '[data-testid="vault-item"]') === items)
 
     if (failures.length > 0) await dumpArtifacts(page, 'layout-vault')
+  } catch (error) {
+    if (errorPage) await dumpArtifacts(errorPage, 'layout-vault-error')
+    throw error
   } finally {
     await launch.close()
     await log.dispose()
