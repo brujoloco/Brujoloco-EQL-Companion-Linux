@@ -1,5 +1,32 @@
-// WHY: The isolated layout beta has no update feed and cannot replace the stable app.
-// The remaining tests pin the pure updater toast payloads shared with Companion.
+// ============================================================================
+// updaterToasts.test.mts — SELF-UPDATE IS ON, AND THE CARD IS THE NOTIFICATION (EQ Zera, 2026-09-08).
+// ============================================================================
+//
+// THE OWNER'S DIRECTION, which this suite exists to keep true: "We also need a way to push updates
+// to people's apps so they can see when there's an available update, click on the notification when
+// there is one, and it will just automatically download and update from there."
+//
+// TWO HALVES, AND THEY FAIL IN DIFFERENT WAYS.
+//
+//   1. THE SWITCHES. `AUTO_UPDATE_DISABLED` and `win.signtoolOptions.publisherName` are one
+//      decision spelled in two files, and getting them out of step does not produce a warning —
+//      it produces an updater that downloads a build and then refuses it every time, forever
+//      (NsisUpdater.verifySignature rejects any update whose Authenticode publisher does not match
+//      the name in app-update.yml, and SKIPS all checking when that name is null). Since
+//      2026-09-09 releases are signed by Azure Trusted Signing (profile eqzera-public, subject
+//      CN "Jack Thomas"), so the pair that must hold is: updater ON, publisher name PRESENT and
+//      equal to that CN, sign hook wired. From 2026-09-08 to 2026-09-09 the fork shipped
+//      unsigned and the pair was updater ON, name ABSENT. Both halves are read out of the source
+//      text, because the constant lives in a module that imports Electron and the name lives
+//      in YAML.
+//
+//   2. THE CARDS. `shared/updateToast.ts` is pure precisely so the four payloads can be pinned
+//      here: what each one SAYS, which of them carry an action and which do not, and the id rule
+//      that makes available → downloading → downloaded ONE card that changes under the user rather
+//      than three stacking over a download they already answered. A "Restart to install" button
+//      carrying `updateDownload` is the kind of bug nobody sees until an actual release day.
+//
+// Pure — no Electron, no fixtures, never skips.
 
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
@@ -23,12 +50,12 @@ const read = (p: string): string => readFileSync(join(ROOT, p), 'utf8')
 
 // ---- 1. the two switches ---------------------------------------------------------------
 
-test('self-update is OFF in the isolated layout beta', () => {
+test('self-update is ON in this build: the fork switch returns false', () => {
   const src = read('src/main/updater.ts')
   assert.match(
     src,
-    /function autoUpdateDisabled\(\): boolean \{\s*(?:\/\/[^\n]*\n\s*)*return true\s*\}/,
-    'the beta must never replace itself with the stable Companion feed'
+    /function autoUpdateDisabled\(\): boolean \{\s*(?:\/\/[^\n]*\n\s*)*return false\s*\}/,
+    '0.2.28: the updater is reworked onto this repo\'s own GitHub Releases (brujoloco/Brujoloco-EQL-Companion-Linux), so AUTO_UPDATE_DISABLED must be false'
   )
 })
 
@@ -43,10 +70,14 @@ test('the Windows signing machinery is gone with the upstream ops stack', () => 
   assert.equal(/sign: scripts\/azure-sign\.cjs/.test(yml), false, 'the sign hook must stay deleted')
 })
 
-test('the beta packages without an update feed', () => {
+test('the compiled-in feed is THIS repo, over HTTPS', () => {
+  // 0.2.28: the updater was reworked onto this project's own releases. The publish block
+  // is what electron-builder compiles into app-update.yml - the ONLY feed the updater
+  // can ever read, since nothing user-reachable writes it. It must name this repo and
+  // nothing else.
   const yml = read('electron-builder.yml')
-  assert.match(yml, /publish:\s*null/)
-  assert.equal(/provider:\s*github/.test(yml), false, 'the beta must not compile a GitHub update feed')
+  assert.match(yml, /publish:\s*\n\s*provider: github\s*\n\s*owner: brujoloco\s*\n\s*repo: Brujoloco-EQL-Companion-Linux/)
+  assert.equal(/Zeratfule/.test(yml), false, 'the upstream feed may never come back')
 })
 
 test('the download is never automatic: autoDownload stays off, and the install stays silent', () => {

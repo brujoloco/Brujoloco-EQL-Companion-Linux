@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { mkdtemp, readFile, rm } from 'node:fs/promises';
+import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { after, before, test } from 'node:test';
@@ -9,11 +9,15 @@ import { parseIni } from '../src/main/layoutVault/ini.ts';
 import { scanGame } from '../src/main/layoutVault/scan.ts';
 import { makeInstall } from './layoutVaultFixture.mjs';
 
+const SCREENSHOT_BYTES = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==', 'base64');
+
 let temporary;
 let root;
 before(async () => {
   temporary = await mkdtemp(path.join(os.tmpdir(), 'eql-vault-test-'));
   root = await makeInstall(path.join(temporary, 'source'));
+  await mkdir(path.join(root, 'Screenshots'), { recursive: true });
+  await writeFile(path.join(root, 'Screenshots/EQ000000.png'), SCREENSHOT_BYTES);
 });
 after(async () => { await rm(temporary, { recursive: true, force: true }); });
 
@@ -23,7 +27,7 @@ test('INI preview preserves sections and redacts account identifiers', () => {
   assert.equal(sections[0].entries[1].value, '3');
 });
 
-test('scan finds root layouts, characters, referenced skins, and opt-in logs', async () => {
+test('scan finds root layouts, characters, referenced skins, opt-in logs, and screenshots', async () => {
   const scan = await scanGame(root);
   assert.ok(scan.items.some((item) => item.path === 'eqclient.ini'));
   assert.ok(scan.items.some((item) => item.kind === 'layout' && item.character === 'Test'));
@@ -33,6 +37,22 @@ test('scan finds root layouts, characters, referenced skins, and opt-in logs', a
   const log = scan.items.find((item) => item.kind === 'logs');
   assert.equal(log.defaultSelected, false);
   assert.equal(log.sensitive, true);
+  const screenshot = scan.items.find((item) => item.kind === 'screenshot');
+  assert.equal(screenshot.path, 'Screenshots/EQ000000.png');
+  assert.equal(screenshot.defaultSelected, false);
+  assert.equal(screenshot.sensitive, true);
+});
+
+test('screenshot export is opt-in and preserves exact image bytes', async () => {
+  const destination = path.join(temporary, 'screenshot-vault.zip');
+  const result = await exportVault(root, new Set(['Screenshots/EQ000000.png']), destination);
+  assert.equal(result.itemCount, 1);
+  assert.equal(result.fileCount, 1);
+  const preview = await previewArchive(destination);
+  assert.equal(preview.items[0].kind, 'screenshot');
+  assert.equal(preview.items[0].defaultSelected, false);
+  const contents = await extractFiles(destination, new Set(['Screenshots/EQ000000.png']));
+  assert.deepEqual(contents.get('Screenshots/EQ000000.png'), SCREENSHOT_BYTES);
 });
 
 test('ZIP round trip carries exact bytes, manifest, and parsed settings', async () => {

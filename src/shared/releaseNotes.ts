@@ -135,6 +135,28 @@ export interface ReleaseNote {
  * still sees exactly the releases above it.
  */
 export const RELEASE_NOTES: readonly ReleaseNote[] = [
+  {
+    version: '0.2.38',
+    date: '2026-12-02',
+    entries: [
+      {
+        kind: 'new',
+        text: 'Layout Vault is ready for prime time - pack your layouts, character settings and UI skins into one local ZIP, then bring them back with verified files and a backup before anything changes. 🧙'
+      },
+      {
+        kind: 'new',
+        text: 'Basic and Optional tabs keep everyday files apart from logs and personal data. Optional items stay unselected until you explicitly choose them - your business stays your business. 💚'
+      },
+      {
+        kind: 'new',
+        text: 'Screenshots now have their own tab with thumbnails, so you can see your captured moments and choose which ones ride along in the export. 📸'
+      },
+      {
+        kind: 'changed',
+        text: 'Import and export have their own workspaces, with clear file contents, sizes and destinations before you commit. No cloud, no funny business, just your layout in a ZIP. ✨'
+      }
+    ]
+  },
   // ───────────────────────────────────────────────────────────────────────────
   // Brujoloco EQL Companion — Linux Edition (0.2.37)
   //

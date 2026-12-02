@@ -15,6 +15,10 @@ async function main(): Promise<void> {
   mkdirSync(join(log.installDir, 'uifiles', 'default'), { recursive: true })
   writeFileSync(join(log.installDir, 'eqclient.ini'), '[VideoMode]\nWidth=1280\n')
   writeFileSync(join(log.installDir, 'AutoChannels.txt'), 'private-channel\n')
+  mkdirSync(join(log.installDir, 'Screenshots'), { recursive: true })
+  const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==', 'base64')
+  writeFileSync(join(log.installDir, 'Screenshots', 'EQ000000.png'), png)
+  writeFileSync(join(log.installDir, 'Screenshots', 'EQ000001.png'), png)
   const stagedScan = await scanGame(log.installDir)
   const archiveName = 'rivervale-layout-vault.zip'
   const archivePath = join(log.installDir, archiveName)
@@ -31,7 +35,8 @@ async function main(): Promise<void> {
     await page.waitForSelector('[data-testid="vault-item"]', { timeout: 30_000 })
     const items = stagedScan.items.length
     const basicItems = stagedScan.items.filter((item) => item.defaultSelected && !item.sensitive).length
-    const optionalItems = items - basicItems
+    const optionalItems = stagedScan.items.filter((item) => item.kind !== 'screenshot' && (!item.defaultSelected || item.sensitive)).length
+    const screenshotItems = stagedScan.items.filter((item) => item.kind === 'screenshot').length
     check('Layout Vault opens inside Companion and scans the staged install', items >= 3, `${items} items`)
     check('Basic files is the initial file group', await page.locator('[data-testid="vault-group-basic"]').getAttribute('aria-selected') === 'true')
     check('the basic group only lists safe default items', await countOf(page, '[data-testid="vault-item"]') === basicItems)
@@ -53,12 +58,35 @@ async function main(): Promise<void> {
     check('sensitive channel data is opt-in even when the catalog marks it exportable', !(await page.locator('[data-item-id="AutoChannels.txt"] input').isChecked()))
     check('optional descriptions explain privacy implications', (await page.locator('[data-testid="vault-description"][data-item-id="AutoChannels.txt"]').innerText()).includes('Channel names may be private'))
     await page.click('[data-testid="vault-select-group"]')
-    check('Select all optional preserves the basic selection', (await summary(page)).startsWith(`${items} of ${items}`), await summary(page))
+    check('Select all optional preserves the basic selection without selecting screenshots', (await summary(page)).startsWith(`${items - screenshotItems} of ${items}`), await summary(page))
     check('selecting the optional group displays the privacy warning', await countOf(page, '[data-testid="vault-sensitive-warning"]') === 1)
     await page.click('[data-testid="vault-select-group"]')
     check('Clear optional leaves every basic item selected', (await summary(page)).startsWith(`${basicItems} of ${items}`), await summary(page))
     const rootBox = await page.locator('[data-testid="vault-root"]').boundingBox()
     check('the game folder path has a full readable row', rootBox !== null && rootBox.height >= 20, `${String(rootBox?.height)} px`)
+
+    await page.click('[data-testid="vault-group-screenshots"]')
+    await page.waitForSelector('[data-testid="vault-screenshot-preview"]')
+    await page.waitForFunction(() => {
+      const images = [...document.querySelectorAll('[data-testid="vault-screenshot-preview"]')]
+      return images.length === 2 && images.every((image) => image instanceof HTMLImageElement && image.complete && image.naturalWidth > 0)
+    })
+    check('Screenshots sits beside Optional files and lists every current image', await countOf(page, '[data-testid="vault-screenshot"]') === screenshotItems)
+    check('current screenshots render as decoded thumbnails', await countOf(page, '[data-testid="vault-screenshot-preview"]') === screenshotItems)
+    check('screenshots are unselected by default', !(await page.locator('[data-testid="vault-screenshot"][data-item-id="Screenshots/EQ000000.png"] input').isChecked()))
+    check('non-screenshot paths cannot be read through the preview IPC', await page.evaluate(async (root) => {
+      try {
+        await window.eq.vaultScreenshot(root, 'eqclient.ini')
+        return false
+      } catch {
+        return true
+      }
+    }, log.installDir))
+    await page.click('[data-testid="vault-select-group"]')
+    check('Select all screenshots preserves basic files without selecting optional files', (await summary(page)).startsWith(`${items - optionalItems} of ${items}`), await summary(page))
+    check('selecting screenshots displays the privacy warning', await countOf(page, '[data-testid="vault-sensitive-warning"]') === 1)
+    await page.click('[data-testid="vault-select-group"]')
+    check('Clear screenshots preserves the basic selection', (await summary(page)).startsWith(`${basicItems} of ${items}`), await summary(page))
 
     await page.click('[data-testid="vault-tab-import"]')
     await page.waitForSelector('[data-testid="vault-import-empty"]')
@@ -80,9 +108,12 @@ async function main(): Promise<void> {
     check('sensitive archive data stays unselected by default', !(await page.locator('[data-testid="vault-import-item"][data-item-id="AutoChannels.txt"] input').isChecked()))
     check('the import selection summary explains what would be restored', (await page.locator('[data-testid="vault-import-selection-summary"]').innerText()).startsWith(`${basicItems} items selected`))
     await page.click('[data-testid="vault-import-select-group"]')
-    check('the optional import group can be selected without losing basic items', (await page.locator('[data-testid="vault-import-selection-summary"]').innerText()).startsWith(`${items} items selected`))
+    check('the optional import group can be selected without losing basic items or selecting screenshots', (await page.locator('[data-testid="vault-import-selection-summary"]').innerText()).startsWith(`${items - screenshotItems} items selected`))
     await page.click('[data-testid="vault-import-select-group"]')
     check('clearing optional imports preserves basic selections', (await page.locator('[data-testid="vault-import-selection-summary"]').innerText()).startsWith(`${basicItems} items selected`))
+    await page.click('[data-testid="vault-import-group-screenshots"]')
+    check('the import workspace lists archived screenshots separately', await countOf(page, '[data-testid="vault-import-item"]') === screenshotItems)
+    check('archived screenshots stay unselected by default', !(await page.locator('[data-testid="vault-import-item"][data-item-id="Screenshots/EQ000000.png"] input').isChecked()))
 
     await page.click('[data-testid="vault-tab-export"]')
     await page.click('[data-testid="vault-select-all"]')

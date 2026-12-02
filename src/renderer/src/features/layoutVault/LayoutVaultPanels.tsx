@@ -5,15 +5,9 @@ import {
 } from '@mui/material'
 import type { ArchivePreview, ExportResult, RestoreResult, VaultItem } from '@shared/layoutVault'
 import { VaultItemGroups } from './VaultItemGroups'
+import { formatVaultBytes } from './vaultFormat'
 
 type VaultTab = 'export' | 'import'
-
-function formatBytes(bytes: number): string {
-  if (bytes < 1024) return `${bytes} B`
-  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`
-  if (bytes < 1024 * 1024 * 1024) return `${(bytes / (1024 * 1024)).toFixed(1)} MB`
-  return `${(bytes / (1024 * 1024 * 1024)).toFixed(1)} GB`
-}
 
 function fileCount(items: VaultItem[]): number {
   return items.reduce((sum, item) => sum + item.files.length, 0)
@@ -33,7 +27,7 @@ export function VaultHeader({ root, busy, onChoose, onRescan }: {
   return (
     <>
       <Stack direction="row" justifyContent="space-between" alignItems="center" flexWrap="wrap" gap={1}>
-        <Stack direction="row" spacing={1} alignItems="center"><Typography variant="h5">Layout Vault</Typography><Chip size="small" color="primary" variant="outlined" label="beta" /></Stack>
+        <Typography variant="h5">Layout Vault</Typography>
         <Stack direction="row" spacing={1} flexWrap="wrap">
           <Button onClick={onChoose}>Choose folder</Button>
           <Button data-testid="vault-rescan" disabled={!root || busy} onClick={onRescan}>Rescan</Button>
@@ -136,7 +130,7 @@ export function ExportSummary({ items, selected, lastExport }: {
         </Box>
         <Box>
           <Typography variant="caption" color="text.secondary">ARCHIVE CONTENTS</Typography>
-          <Typography data-testid="vault-export-contents" variant="subtitle2">{chosen.length} items | {fileCount(chosen)} files | {formatBytes(chosen.reduce((sum, item) => sum + item.size, 0))}</Typography>
+          <Typography data-testid="vault-export-contents" variant="subtitle2">{chosen.length} items | {fileCount(chosen)} files | {formatVaultBytes(chosen.reduce((sum, item) => sum + item.size, 0))}</Typography>
           <Typography variant="body2" color="text.secondary">Source: current EverQuest Legends installation</Typography>
         </Box>
       </Box>
@@ -190,7 +184,7 @@ export function ImportPanel({ archive, selected, root, busy, onSelected, onImpor
       <Box>
         <Typography variant="caption" color="text.secondary">RESTORE DESTINATION</Typography>
         <Typography data-testid="vault-import-destination" variant="body2" sx={{ overflowWrap: 'anywhere' }}>{root || 'Choose an EverQuest Legends folder before restoring.'}</Typography>
-        <Typography data-testid="vault-import-selection-summary" variant="body2" color="text.secondary">{chosen.length} items selected | {fileCount(chosen)} files | {formatBytes(chosen.reduce((sum, item) => sum + item.size, 0))}</Typography>
+        <Typography data-testid="vault-import-selection-summary" variant="body2" color="text.secondary">{chosen.length} items selected | {fileCount(chosen)} files | {formatVaultBytes(chosen.reduce((sum, item) => sum + item.size, 0))}</Typography>
       </Box>
       {sensitive > 0 && <Alert data-testid="vault-import-sensitive-warning" severity="warning">{sensitive} item(s) containing personal data or logs are selected for restore.</Alert>}
       <Alert severity="info">Close EverQuest Legends before restoring. Every replaced file is backed up first; nothing changes until you confirm.</Alert>
@@ -203,8 +197,8 @@ export function ImportPanel({ archive, selected, root, busy, onSelected, onImpor
   )
 }
 
-export function VaultBrowser({ items, selected, busy, onSelected }: {
-  items: VaultItem[]; selected: Set<string>; busy: boolean; onSelected: Dispatch<SetStateAction<Set<string>>>
+export function VaultBrowser({ items, selected, busy, onSelected, root }: {
+  items: VaultItem[]; selected: Set<string>; busy: boolean; onSelected: Dispatch<SetStateAction<Set<string>>>; root: string
 }): JSX.Element {
   const [search, setSearch] = useState('')
   const allSelected = items.length > 0 && selected.size === items.length
@@ -218,11 +212,11 @@ export function VaultBrowser({ items, selected, busy, onSelected }: {
         <Button data-testid="vault-select-all" variant="outlined" disabled={items.length === 0 || busy} onClick={() => onSelected(allSelected ? new Set() : new Set(items.map((item) => item.id)))}>{allSelected ? 'Clear all' : 'Select all'}</Button>
         <TextField size="small" label="Find an item" value={search} onChange={(event) => setSearch(event.target.value)} sx={{ ml: 'auto', minWidth: 220 }} />
       </Stack>
-      <Typography data-testid="vault-selection-summary" variant="body2" color="text.secondary">{selected.size} of {items.length} items selected | {formatBytes(selectedBytes)}</Typography>
-      {sensitive > 0 && <Alert data-testid="vault-sensitive-warning" severity="warning">{sensitive} optional item(s), including personal data or logs, are selected for export.</Alert>}
+      <Typography data-testid="vault-selection-summary" variant="body2" color="text.secondary">{selected.size} of {items.length} items selected | {formatVaultBytes(selectedBytes)}</Typography>
+      {sensitive > 0 && <Alert data-testid="vault-sensitive-warning" severity="warning">{sensitive} selected item(s) may contain personal data, private chat, logs, or other visible game activity.</Alert>}
       {busy && <Paper variant="outlined" sx={{ flexGrow: 1 }}><Stack alignItems="center" p={3}><CircularProgress size={28} /></Stack></Paper>}
       {!busy && items.length === 0 && <Paper variant="outlined" sx={{ flexGrow: 1 }}><Typography color="text.secondary" p={2}>No layout files found.</Typography></Paper>}
-      {!busy && items.length > 0 && <VaultItemGroups items={items} selected={selected} busy={busy} onSelected={onSelected} prefix="vault" search={search} />}
+      {!busy && items.length > 0 && <VaultItemGroups items={items} selected={selected} busy={busy} onSelected={onSelected} prefix="vault" search={search} screenshotRoot={root} />}
     </>
   )
 }

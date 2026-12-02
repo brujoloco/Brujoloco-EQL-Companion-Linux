@@ -4,11 +4,29 @@ import {
   Paper, Stack, Tab, Tabs, Typography
 } from '@mui/material'
 import type { VaultItem } from '@shared/layoutVault'
+import { formatVaultBytes } from './vaultFormat'
+import { VaultScreenshotGrid } from './VaultScreenshotGrid'
 
-type VaultGroup = 'basic' | 'optional'
+type VaultGroup = 'basic' | 'optional' | 'screenshots'
 
 function isOptional(item: VaultItem): boolean {
   return !item.defaultSelected || item.sensitive
+}
+
+function groupItems(group: VaultGroup, basic: VaultItem[], optional: VaultItem[], screenshots: VaultItem[]): VaultItem[] {
+  if (group === 'basic') return basic
+  if (group === 'optional') return optional
+  return screenshots
+}
+
+function groupName(group: VaultGroup): string {
+  return group === 'screenshots' ? 'screenshots' : group
+}
+
+function emptyMessage(group: VaultGroup, query: string): string {
+  if (query) return 'No files match this search in the selected group.'
+  if (group === 'screenshots') return 'No screenshots found.'
+  return `No ${group} files found.`
 }
 
 function toggleSelection(id: string, onSelected: Dispatch<SetStateAction<Set<string>>>): void {
@@ -35,7 +53,7 @@ function ItemRow({ item, checked, onToggle, prefix }: {
           <ListItemText
             sx={{ minWidth: 0 }}
             primary={<Stack direction="row" spacing={1} alignItems="center" flexWrap="wrap"><span>{item.label}</span>{isOptional(item) && <Chip size="small" variant="outlined" label="optional" />}</Stack>}
-            secondary={`${item.scope} | ${item.files.length} files | ${formatBytes(item.size)}`}
+            secondary={`${item.scope} | ${item.files.length} files | ${formatVaultBytes(item.size)}`}
           />
           <Typography
             data-testid={`${prefix}-description`}
@@ -50,34 +68,29 @@ function ItemRow({ item, checked, onToggle, prefix }: {
   )
 }
 
-function formatBytes(bytes: number): string {
-  if (bytes < 1024) return `${bytes} B`
-  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`
-  if (bytes < 1024 * 1024 * 1024) return `${(bytes / (1024 * 1024)).toFixed(1)} MB`
-  return `${(bytes / (1024 * 1024 * 1024)).toFixed(1)} GB`
-}
-
-export function VaultItemGroups({ items, selected, busy, onSelected, prefix, search = '' }: {
+export function VaultItemGroups({ items, selected, busy, onSelected, prefix, search = '', screenshotRoot = '' }: {
   items: VaultItem[]
   selected: Set<string>
   busy: boolean
   onSelected: Dispatch<SetStateAction<Set<string>>>
   prefix: string
   search?: string
+  screenshotRoot?: string
 }): JSX.Element {
   const [group, setGroup] = useState<VaultGroup>('basic')
-  const basic = items.filter((item) => !isOptional(item))
-  const optional = items.filter(isOptional)
-  const groupItems = group === 'basic' ? basic : optional
+  const screenshots = items.filter((item) => item.kind === 'screenshot')
+  const basic = items.filter((item) => item.kind !== 'screenshot' && !isOptional(item))
+  const optional = items.filter((item) => item.kind !== 'screenshot' && isOptional(item))
+  const visibleItems = groupItems(group, basic, optional, screenshots)
   const query = search.trim().toLowerCase()
-  const visible = groupItems.filter((item) => `${item.label} ${item.path} ${item.scope} ${item.description}`.toLowerCase().includes(query))
-  const selectedInGroup = groupItems.filter((item) => selected.has(item.id)).length
-  const allSelected = groupItems.length > 0 && selectedInGroup === groupItems.length
+  const visible = visibleItems.filter((item) => `${item.label} ${item.path} ${item.scope} ${item.description}`.toLowerCase().includes(query))
+  const selectedInGroup = visibleItems.filter((item) => selected.has(item.id)).length
+  const allSelected = visibleItems.length > 0 && selectedInGroup === visibleItems.length
 
   function toggleGroup(): void {
     onSelected((current) => {
       const next = new Set(current)
-      for (const item of groupItems) {
+      for (const item of visibleItems) {
         if (allSelected) next.delete(item.id)
         else next.add(item.id)
       }
@@ -97,19 +110,27 @@ export function VaultItemGroups({ items, selected, busy, onSelected, prefix, sea
       >
         <Tab value="basic" label={`Basic files (${basic.length})`} id={`${prefix}-group-basic`} aria-controls={`${prefix}-panel-basic`} data-testid={`${prefix}-group-basic`} />
         <Tab value="optional" label={`Optional files (${optional.length})`} id={`${prefix}-group-optional`} aria-controls={`${prefix}-panel-optional`} data-testid={`${prefix}-group-optional`} />
+        <Tab value="screenshots" label={`Screenshots (${screenshots.length})`} id={`${prefix}-group-screenshots`} aria-controls={`${prefix}-panel-screenshots`} data-testid={`${prefix}-group-screenshots`} />
       </Tabs>
       <Stack direction="row" spacing={1} alignItems="center" flexWrap="wrap">
-        <Button data-testid={`${prefix}-select-group`} size="small" variant="outlined" disabled={groupItems.length === 0 || busy} onClick={toggleGroup}>
-          {allSelected ? `Clear ${group}` : `Select all ${group}`}
+        <Button data-testid={`${prefix}-select-group`} size="small" variant="outlined" disabled={visibleItems.length === 0 || busy} onClick={toggleGroup}>
+          {allSelected ? `Clear ${groupName(group)}` : `Select all ${groupName(group)}`}
         </Button>
         <Typography data-testid={`${prefix}-group-summary`} variant="body2" color="text.secondary">
-          {visible.length} of {groupItems.length} shown | {selectedInGroup} selected
+          {visible.length} of {visibleItems.length} shown | {selectedInGroup} selected
         </Typography>
       </Stack>
       <Box role="tabpanel" id={`${prefix}-panel-${group}`} aria-labelledby={`${prefix}-group-${group}`} sx={{ flexGrow: 1, minHeight: 0, display: 'flex' }}>
         <Paper variant="outlined" sx={{ flexGrow: 1, minHeight: 0, overflow: 'auto', width: '100%' }}>
-          {visible.length === 0 && <Typography color="text.secondary" p={2}>{query ? 'No files match this search in the selected group.' : `No ${group} files found.`}</Typography>}
-          <List dense disablePadding>{visible.map((item) => <ItemRow key={item.id} item={item} checked={selected.has(item.id)} onToggle={() => toggleSelection(item.id, onSelected)} prefix={prefix} />)}</List>
+          {visible.length === 0 && <Typography color="text.secondary" p={2}>{emptyMessage(group, query)}</Typography>}
+          {group === 'screenshots' && screenshotRoot ? <VaultScreenshotGrid
+            items={visible}
+            root={screenshotRoot}
+            selected={selected}
+            busy={busy}
+            onToggle={(id) => toggleSelection(id, onSelected)}
+            prefix={prefix}
+          /> : <List dense disablePadding>{visible.map((item) => <ItemRow key={item.id} item={item} checked={selected.has(item.id)} onToggle={() => toggleSelection(item.id, onSelected)} prefix={prefix} />)}</List>}
         </Paper>
       </Box>
     </Box>

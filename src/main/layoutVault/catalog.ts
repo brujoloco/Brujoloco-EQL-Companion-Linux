@@ -52,6 +52,19 @@ function classifyLog(relative: string, name: string): CatalogEntry | null {
   return null;
 }
 
+function classifyScreenshot(relative: string, name: string): CatalogEntry | null {
+  if (!/^Screenshots\/.+\.(jpe?g|png)$/i.test(relative)) return null;
+  return entry({
+    path: relative,
+    label: name,
+    kind: 'screenshot',
+    scope: 'Game screenshots',
+    defaultSelected: false,
+    sensitive: true,
+    description: 'A saved game screenshot. It may show character names, chat, or other private activity; select it only when you want it in the ZIP.',
+  });
+}
+
 function classifyGenerated(relative: string, name: string): CatalogEntry | null {
   if (/^userdata\/[^/]+\.txt$/i.test(relative)) {
     return entry({ path: relative, label: name, kind: 'social', scope: 'Account or character', defaultSelected: false, sensitive: true, description: 'Client-side social or generated text data, such as an address book, ignore list, or guild notes. Review before sharing.' });
@@ -69,7 +82,7 @@ export function classifyFile(relative: string): CatalogEntry | null {
   const rootMatch = ROOT_FILES[relative];
   if (rootMatch) return rootMatch;
   const name = relative.split('/').at(-1) ?? relative;
-  return classifyRootFile(relative, name) ?? classifyLog(relative, name) ?? classifyGenerated(relative, name);
+  return classifyScreenshot(relative, name) ?? classifyRootFile(relative, name) ?? classifyLog(relative, name) ?? classifyGenerated(relative, name);
 }
 
 export function skinItem(skin: string, files: number): CatalogEntry {

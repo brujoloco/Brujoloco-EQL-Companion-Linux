@@ -7,6 +7,7 @@ import { getMainWindow } from '../windows'
 import { exportVault, previewArchive } from './archive'
 import { restoreVault } from './restore'
 import { discoverGameRoots, scanGame } from './scan'
+import { screenshotPreview } from './screenshots'
 
 const archives = new Map<string, string>()
 
@@ -110,6 +111,10 @@ export function registerLayoutVaultIpc(): void {
     const result = await restoreVault({ archivePath, root, itemIds: new Set(ids), backupParent: backupRoot() })
     logInfo(`VAULT_RESTORE_COMPLETE items=${result.restoredItems} files=${result.restoredFiles} added=${result.addedFiles}`)
     return result
+  })
+  register(IPC.vaultScreenshot, async (root: unknown, relative: unknown) => {
+    if (typeof root !== 'string' || typeof relative !== 'string') throw new Error('Invalid screenshot request.')
+    return screenshotPreview(root, relative)
   })
   register(IPC.vaultShowBackup, async (folder: unknown) => {
     if (typeof folder !== 'string') throw new Error('Invalid backup folder.')

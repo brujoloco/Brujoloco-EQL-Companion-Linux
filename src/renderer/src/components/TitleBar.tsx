@@ -447,7 +447,7 @@ export default function TitleBar({
           textShadow: `0 0 12px ${withAlpha(PALETTE.accent, 0.55)}`
         }}
       >
-        Brujoloco EQL Companion Layout Beta
+        Brujoloco EQL Companion
       </Typography>
 
       {/* Drag spacer between brand and the right-hand controls. */}

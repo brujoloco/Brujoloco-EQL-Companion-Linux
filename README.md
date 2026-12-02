@@ -7,8 +7,9 @@ sound alerts.
 
 
 
-**It only reads your log.** 🛡️ Nothing is injected into EverQuest, no game files are touched, no
-memory is read, nothing is automated — it just watches the log the game already writes.
+**The live companion only reads your log.** 🛡️ Nothing is injected into EverQuest, no memory is
+read, and nothing is automated. Layout Vault is the explicit exception: it reads the files you
+choose to export and writes only after a confirmed restore, with a backup first.
 
 
 ## ✨ What's new in this fork
@@ -21,8 +22,13 @@ the main theme now, so a colour swap recolours them too. Every theme is checked 
 contrast so the text stays legible at any palette you pick. 🎨
 
 
+**Layout Vault** exports layouts, character settings, UI skins, optional files, and selected game
+screenshots into one checksummed local ZIP. Basic, Optional, and Screenshots tabs keep the choice
+clear; personal data and screenshots stay unselected until you choose them. Import and restore
+are separate, confirmed actions. No cloud. 📸📦
+
 The full list of what was added and changed also lives **inside the app** — open **Preferences →
-What's new** and read the `0.1.0` entry for the whole story. 📜
+What's new** and browse the release entries for the whole story. 📜
 
 
 ## 🔧 Origin

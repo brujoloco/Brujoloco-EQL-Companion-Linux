@@ -7,7 +7,7 @@ import { hasSensitiveValues, parseIni } from './ini';
 import { isGameRoot, listFiles, resolveInside } from './paths';
 import type { ScanResult, VaultFile, VaultItem } from '../../shared/layoutVault';
 
-const KIND_ORDER = ['layout', 'character', 'client', 'skin', 'audio', 'social', 'logs'];
+const KIND_ORDER = ['layout', 'character', 'client', 'skin', 'audio', 'social', 'screenshot', 'logs'];
 const BUILT_IN_SKINS = new Set(['default', 'default_light', 'default_modern']);
 
 async function fileReceipt(root: string, relative: string): Promise<VaultFile> {
@@ -50,7 +50,7 @@ export async function scanGame(rootInput: string): Promise<ScanResult> {
   const root = path.resolve(rootInput);
   if (!await isGameRoot(root)) throw new Error('Choose an EverQuest Legends folder containing eqclient.ini and uifiles.');
   const candidates = new Map<string, CatalogEntry>();
-  for (const folder of ['', 'Logs', 'userdata', 'AudioTriggers']) {
+  for (const folder of ['', 'Logs', 'userdata', 'AudioTriggers', 'Screenshots']) {
     let files: string[] = [];
     try { files = await listFiles(root, folder); } catch (error) {
       if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error;

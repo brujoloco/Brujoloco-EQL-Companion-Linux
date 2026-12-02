@@ -5,6 +5,7 @@ export type VaultKind =
   | 'skin'
   | 'audio'
   | 'social'
+  | 'screenshot'
   | 'logs';
 
 export interface IniEntry {
@@ -47,6 +48,13 @@ export interface ScanResult {
   items: VaultItem[];
   characters: string[];
   skins: string[];
+}
+
+export interface ScreenshotPreview {
+  dataUrl: string;
+  width: number;
+  height: number;
+  bytes: number;
 }
 
 export interface VaultManifest {

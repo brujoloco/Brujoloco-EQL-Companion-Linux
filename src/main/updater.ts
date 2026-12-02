@@ -690,8 +690,16 @@ function registerUpdaterEvents(
  * `npm run dev` is never packaged, so the machinery is skipped there either way.
  */
 function autoUpdateDisabled(): boolean {
-  // WHY: An isolated beta must never replace itself with the stable Companion feed.
-  return true
+  // BRUJOLOCO LINUX EDITION (0.2.28): auto-update is ON against THIS repo's GitHub
+  // Releases. The feed is compiled in by the `publish:` block in electron-builder.yml
+  // (app-update.yml, embedded at package time): brujoloco/Brujoloco-EQL-Companion-Linux,
+  // where every release carries the AppImage + latest-linux.yml. electron-updater verifies
+  // the download against the sha512 in latest-linux.yml; AppImage installs replace the
+  // running .AppImage file on restart, so the file must live somewhere user-writable
+  // (the default for a hand-placed AppImage). The updater only ever READS the public
+  // releases feed - it cannot be pointed anywhere else; nothing user-reachable writes
+  // this feed.
+  return false
 }
 const AUTO_UPDATE_DISABLED = autoUpdateDisabled()
 

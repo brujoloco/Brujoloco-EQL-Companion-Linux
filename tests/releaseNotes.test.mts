@@ -125,10 +125,9 @@ test('releaseNotesProblems CATCHES the mistakes this file will actually acquire'
  * that makes an introduction stand out is gone and the panel is a wall of prose.
  */
 const INTRODUCTIONS: readonly { version: string; bullets: number }[] = [
-  // No fork release has introduced a surface as a minority of its own bullets: 0.1.0 IS the
-  // release (eleven bullets, pinned as a total in the counts test below), and every release
-  // after it fixes or adds one panel at a time. The list stays empty until a release spends
-  // extra bullets introducing a surface — and then the cap below is what guards it.
+  { version: '0.2.38', bullets: 4 },
+  // 0.1.0 IS the founding release (eleven bullets, pinned below). Later introductions stay
+  // listed here so their visible bullet count remains deliberate and bounded.
 ]
 
 /** The cap the owner set: an introduction may spend at most five bullets on itself. */

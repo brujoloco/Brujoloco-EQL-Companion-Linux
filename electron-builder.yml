@@ -1,5 +1,5 @@
-appId: com.brujoloco.eql.layoutbeta
-productName: Brujoloco EQL Companion Layout Beta
+appId: com.brujoloco.eql
+productName: Brujoloco EQL Companion
 copyright: Copyright © 2026 Brujoloco (Linux Edition). Based on everquest-companion, Copyright © 2026 Josh Moyers (FSL-1.1-MIT).
 
 directories:
@@ -170,7 +170,10 @@ npmRebuild: false
 # both into release/<version>/) for the check to resolve; electron-updater verifies
 # the download against the sha512 in latest-linux.yml. Releasing stays MANUAL:
 # `gh release create vX.Y.Z <AppImage> latest-linux.yml`.
-publish: null
+publish:
+  provider: github
+  owner: brujoloco
+  repo: Brujoloco-EQL-Companion-Linux
 
 # LINUX / APPIMAGE (Debian + others). The renderer and main bundle are already
 # cross-platform (electron-vite builds them on Linux with no changes), and the

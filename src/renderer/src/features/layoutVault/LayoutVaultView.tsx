@@ -53,6 +53,7 @@ export default function LayoutVaultView(): JSX.Element {
             selected={vault.selected}
             busy={vault.busy}
             onSelected={vault.setSelected}
+            root={vault.root}
           />
         </VaultPanel>
       ) : (

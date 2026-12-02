@@ -64,15 +64,15 @@ const NEWEST = RELEASE_NOTES[0]!.version
  *  holds, and `tests/releaseNotes.test.mts` is what pins the module's own counts. */
 const EXPECTED_BULLETS = RELEASE_NOTES.reduce((n, r) => n + r.entries.length, 0)
 /**
- * The release whose notes spend extra bullets INTRODUCING two new surfaces (JOS-80) — the What's
- * new panel and the "This week" lockout view.
+ * The 0.2.38 release spends four bullets introducing Layout Vault, its privacy groups,
+ * screenshot export, and the separate import/export workspaces.
  *
  * Asserted separately from the panel-wide total because the total cannot tell a release that
  * grew from a release that shrank while another grew. An introduction is plain bullets in the
  * same list, with no marker of its own, so its own count in the RENDERED panel is the only place
  * "the extra bullets actually reached the screen" is observable.
  */
-const INTRO_RELEASE = '0.9.0'
+const INTRO_RELEASE = '0.2.38'
 const INTRO_RELEASE_BULLETS =
   RELEASE_NOTES.find((r) => r.version === INTRO_RELEASE)?.entries.length ?? 0
 const EXPECTED_TAGGED = RELEASE_NOTES.reduce(
@@ -240,7 +240,7 @@ async function checkBulletsAndThanks(page: Page): Promise<void> {
   )
   check(
     `a release that INTRODUCES a surface spends extra bullets on it, and they reach the screen`,
-    seen.intro === INTRO_RELEASE_BULLETS && seen.intro > 5,
+    seen.intro === INTRO_RELEASE_BULLETS && seen.intro >= 2 && seen.intro <= 5,
     `v${INTRO_RELEASE} bullets=${String(seen.intro)} expected=${String(INTRO_RELEASE_BULLETS)}`
   )
   check(
@@ -249,13 +249,13 @@ async function checkBulletsAndThanks(page: Page): Promise<void> {
     `tagged=${String(seen.tagged)} chips=${String(seen.chips)} expected=${String(EXPECTED_TAGGED)}`
   )
   check(
-    '…and the panel thanks the people who filed them ONCE, at the top (owner, 2026-08-07)',
-    seen.thanks === 1,
-    `thanksLines=${String(seen.thanks)} expected=1`
+    EXPECTED_TAGGED > 0 ? '…and the panel thanks the people who filed them ONCE, at the top' : '…and no unearned thanks line appears without player reports',
+    seen.thanks === (EXPECTED_TAGGED > 0 ? 1 : 0),
+    `thanksLines=${String(seen.thanks)} expected=${String(EXPECTED_TAGGED > 0 ? 1 : 0)}`
   )
   check(
-    '…collectively, naming nobody',
-    seen.firstThanks === 'Thanks to everyone who filed reports - many of these came from you.',
+    EXPECTED_TAGGED > 0 ? '…collectively, naming nobody' : '…and the empty thanks text names nobody',
+    seen.firstThanks === (EXPECTED_TAGGED > 0 ? 'Thanks to everyone who filed reports - many of these came from you.' : ''),
     `line="${seen.firstThanks}"`
   )
 }
@@ -349,7 +349,7 @@ async function checkGitHubLink(page: Page): Promise<void> {
   })
   check(
     "…pointing at this app's releases page",
-    link.href === 'https://github.com/Zeratfule/EQ-Zera/releases',
+    link.href === 'https://github.com/brujoloco/Brujoloco-EQL-Companion-Linux/releases',
     `href="${link.href}"`
   )
   check(

@@ -1282,6 +1282,7 @@ export const IPC = {
   vaultExport: 'vault:export',
   vaultOpenArchive: 'vault:open-archive',
   vaultRestore: 'vault:restore',
+  vaultScreenshot: 'vault:screenshot',
   vaultShowBackup: 'vault:show-backup',
 
   // ---- error harness (renderer -> main, fire-and-forget) ----

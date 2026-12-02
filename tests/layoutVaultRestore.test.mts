@@ -17,17 +17,23 @@ before(async () => {
   target = await makeInstall(path.join(temporary, 'target'));
   archive = path.join(temporary, 'vault.zip');
   await writeFile(path.join(target, 'UI_Test_qeynos_LO1.ini'), '[MainChat]\nWidth=100\n');
-  await exportVault(source, new Set(['UI_Test_qeynos_LO1.ini', 'Test_qeynos_LO1.ini', 'skin:TestSkin']), archive);
+  await mkdir(path.join(source, 'Screenshots'), { recursive: true });
+  await mkdir(path.join(target, 'Screenshots'), { recursive: true });
+  await writeFile(path.join(source, 'Screenshots/EQ000000.jpg'), 'source-image-bytes');
+  await writeFile(path.join(target, 'Screenshots/EQ000000.jpg'), 'previous-image-bytes');
+  await exportVault(source, new Set(['UI_Test_qeynos_LO1.ini', 'Test_qeynos_LO1.ini', 'skin:TestSkin', 'Screenshots/EQ000000.jpg']), archive);
 });
 after(async () => { await rm(temporary, { recursive: true, force: true }); });
 
 test('restore writes exact bytes and preserves a verified backup', async () => {
-  const result = await restoreVault({ archivePath: archive, root: target, itemIds: new Set(['UI_Test_qeynos_LO1.ini', 'Test_qeynos_LO1.ini', 'skin:TestSkin']), backupParent: path.join(temporary, 'backups') });
-  assert.equal(result.restoredFiles, 4);
+  const result = await restoreVault({ archivePath: archive, root: target, itemIds: new Set(['UI_Test_qeynos_LO1.ini', 'Test_qeynos_LO1.ini', 'skin:TestSkin', 'Screenshots/EQ000000.jpg']), backupParent: path.join(temporary, 'backups') });
+  assert.equal(result.restoredFiles, 5);
   assert.match(await readFile(path.join(target, 'UI_Test_qeynos_LO1.ini'), 'utf8'), /Width=575/);
   assert.equal(await readFile(path.join(result.backupDir, 'UI_Test_qeynos_LO1.ini'), 'utf8'), '[MainChat]\nWidth=100\n');
+  assert.equal(await readFile(path.join(target, 'Screenshots/EQ000000.jpg'), 'utf8'), 'source-image-bytes');
+  assert.equal(await readFile(path.join(result.backupDir, 'Screenshots/EQ000000.jpg'), 'utf8'), 'previous-image-bytes');
   const receipt = JSON.parse(await readFile(path.join(result.backupDir, 'restore-receipt.json'), 'utf8'));
-  assert.equal(receipt.restoredFiles, 4);
+  assert.equal(receipt.restoredFiles, 5);
 });
 
 test('symlink destinations are refused without touching their target', async () => {
