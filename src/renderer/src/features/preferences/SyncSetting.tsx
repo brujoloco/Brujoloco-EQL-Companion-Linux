@@ -9,6 +9,7 @@
 // travels - email to yourself, a USB stick, your own cloud drive - is the user's business;
 // the app opens no socket for any of it.
 
+import type { JSX } from 'react'
 import { Button, Box, Checkbox, FormControlLabel, Stack, TextField, Typography } from '@mui/material'
 import ContentCopyIcon from '@mui/icons-material/ContentCopy'
 import SaveAltIcon from '@mui/icons-material/SaveAlt'
@@ -17,7 +18,7 @@ import SyncAltIcon from '@mui/icons-material/SyncAlt'
 import type { SharePreview } from '@shared/profiles'
 import { SYNC_DISCORD_NOTICE, SYNC_FILE_NOTICE } from '@shared/settingsSync'
 import type { PrefSection } from './PreferencesView'
-import { useSettingsSync } from './useSettingsSync'
+import { useSettingsSync, type SettingsSyncState } from './useSettingsSync'
 
 /** The card's own sentence: what the Export button makes, in five words. */
 const HELP = 'Your settings are encrypted here into one transfer line. Save it as a file or copy it, and read it back on the other PC.'
@@ -33,9 +34,96 @@ function previewSummary(preview: SharePreview, channels: number): string {
   return bits.length === 0 ? 'Nothing new - you already have it all.' : `This transfer carries ${bits.join(', ')}.`
 }
 
+function ExportResult({ state }: { state: SettingsSyncState }): JSX.Element | null {
+  if (state.transfer === '') return null
+  return (
+    <Stack spacing={1} data-testid="pref-sync-export-result">
+      <Box
+        data-testid="pref-sync-transfer-text"
+        sx={{
+          fontFamily: 'monospace',
+          fontSize: 13,
+          px: 1,
+          py: 0.5,
+          borderRadius: 1,
+          border: 1,
+          borderColor: 'divider',
+          bgcolor: 'action.hover',
+          wordBreak: 'break-all',
+          maxHeight: 96,
+          overflow: 'auto'
+        }}
+      >
+        {state.transfer}
+      </Box>
+      <Stack direction="row" spacing={1}>
+        <Button
+          size="small"
+          variant="outlined"
+          startIcon={<ContentCopyIcon />}
+          data-testid="pref-sync-copy"
+          onClick={state.copyTransfer}
+        >
+          Copy
+        </Button>
+        <Button
+          size="small"
+          variant="outlined"
+          startIcon={<SaveAltIcon />}
+          data-testid="pref-sync-save"
+          onClick={state.saveTransfer}
+        >
+          Save to file
+        </Button>
+      </Stack>
+      <Typography variant="caption" color="text.secondary">
+        {SYNC_FILE_NOTICE}
+      </Typography>
+    </Stack>
+  )
+}
+
+function ImportPreview({ state }: { state: SettingsSyncState }): JSX.Element | null {
+  const preview = state.preview
+  if (preview === null) return null
+  return (
+    <Stack spacing={1} data-testid="pref-sync-preview" sx={{ pl: 1, borderLeft: 2, borderColor: 'divider' }}>
+      <Typography variant="body2">{previewSummary(preview, state.incoming)}</Typography>
+      {state.incoming > 0 && (
+        <FormControlLabel
+          sx={{ ml: 0 }}
+          control={
+            <Checkbox
+              size="small"
+              sx={{ p: 0.5 }}
+              data-testid="pref-sync-take-discord"
+              checked={state.takeDiscord}
+              onChange={(e) => state.setTakeDiscord(e.target.checked)}
+            />
+          }
+          label={<Typography variant="body2">Also add the Discord channels it carries</Typography>}
+        />
+      )}
+      <Stack direction="row" spacing={1}>
+        <Button
+          size="small"
+          variant="contained"
+          disabled={state.busy}
+          data-testid="pref-sync-apply"
+          onClick={state.apply}
+        >
+          Apply
+        </Button>
+        <Button size="small" disabled={state.busy} data-testid="pref-sync-cancel" onClick={state.cancel}>
+          Cancel
+        </Button>
+      </Stack>
+    </Stack>
+  )
+}
+
 export function SyncSetting(): JSX.Element {
   const state = useSettingsSync()
-  const preview = state.preview
 
   return (
     <Stack spacing={1.5} data-testid="pref-sync">
@@ -70,51 +158,7 @@ export function SyncSetting(): JSX.Element {
         {SYNC_DISCORD_NOTICE}
       </Typography>
 
-      {state.transfer !== '' && (
-        <Stack spacing={1} data-testid="pref-sync-export-result">
-          <Box
-            data-testid="pref-sync-transfer-text"
-            sx={{
-              fontFamily: 'monospace',
-              fontSize: 13,
-              px: 1,
-              py: 0.5,
-              borderRadius: 1,
-              border: 1,
-              borderColor: 'divider',
-              bgcolor: 'action.hover',
-              wordBreak: 'break-all',
-              maxHeight: 96,
-              overflow: 'auto'
-            }}
-          >
-            {state.transfer}
-          </Box>
-          <Stack direction="row" spacing={1}>
-            <Button
-              size="small"
-              variant="outlined"
-              startIcon={<ContentCopyIcon />}
-              data-testid="pref-sync-copy"
-              onClick={state.copyTransfer}
-            >
-              Copy
-            </Button>
-            <Button
-              size="small"
-              variant="outlined"
-              startIcon={<SaveAltIcon />}
-              data-testid="pref-sync-save"
-              onClick={state.saveTransfer}
-            >
-              Save to file
-            </Button>
-          </Stack>
-          <Typography variant="caption" color="text.secondary">
-            {SYNC_FILE_NOTICE}
-          </Typography>
-        </Stack>
-      )}
+      <ExportResult state={state} />
 
       {/* ---- IMPORT: open a file or paste the line, read it, apply it ---- */}
       <Stack direction="row" spacing={1} alignItems="center">
@@ -149,40 +193,7 @@ export function SyncSetting(): JSX.Element {
         onChange={(e) => state.setTyped(e.target.value)}
       />
 
-      {preview !== null && (
-        <Stack spacing={1} data-testid="pref-sync-preview" sx={{ pl: 1, borderLeft: 2, borderColor: 'divider' }}>
-          <Typography variant="body2">{previewSummary(preview, state.incoming)}</Typography>
-          {state.incoming > 0 && (
-            <FormControlLabel
-              sx={{ ml: 0 }}
-              control={
-                <Checkbox
-                  size="small"
-                  sx={{ p: 0.5 }}
-                  data-testid="pref-sync-take-discord"
-                  checked={state.takeDiscord}
-                  onChange={(e) => state.setTakeDiscord(e.target.checked)}
-                />
-              }
-              label={<Typography variant="body2">Also add the Discord channels it carries</Typography>}
-            />
-          )}
-          <Stack direction="row" spacing={1}>
-            <Button
-              size="small"
-              variant="contained"
-              disabled={state.busy}
-              data-testid="pref-sync-apply"
-              onClick={state.apply}
-            >
-              Apply
-            </Button>
-            <Button size="small" disabled={state.busy} data-testid="pref-sync-cancel" onClick={state.cancel}>
-              Cancel
-            </Button>
-          </Stack>
-        </Stack>
-      )}
+      <ImportPreview state={state} />
 
       {state.status.text !== '' && (
         <Typography

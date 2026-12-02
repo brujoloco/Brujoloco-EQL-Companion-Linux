@@ -86,7 +86,7 @@ export function eqRunningFromProc(
  * The four questions, answered by X11 and /proc. Same shape as `presenceNative.ts`'s
  * `loadPresenceNative()` on Win32; the worker cannot tell the two apart.
  */
-export function loadPresenceNativeX11(): PresenceNative {
+function openX11() {
   const x11 = koffi.load('libX11.so.6')
   const XOpenDisplay = x11.func('void *XOpenDisplay(const char *name)')
   const XDefaultRootWindow = x11.func('uint64 XDefaultRootWindow(void *dpy)')
@@ -106,7 +106,7 @@ export function loadPresenceNativeX11(): PresenceNative {
   )
   const XFree = x11.func('int XFree(void *p)')
 
-  const dpy = XOpenDisplay(null)
+  const dpy: unknown = XOpenDisplay(null)
   if (!dpy) {
     // No display is the one state a Linux watcher cannot answer through: same shape as the
     // Win32 load throwing, and the worker's restart path already handles it. The message
@@ -123,6 +123,11 @@ export function loadPresenceNativeX11(): PresenceNative {
   const XSetErrorHandler = x11.func('int XSetErrorHandler(void *handler)')
   XSetErrorHandler(errorCb)
 
+  return { dpy, root, XInternAtom, XGetWindowProperty, XFetchName, XGetGeometry, XTranslateCoordinates, XQueryPointer, XFree }
+}
+
+export function loadPresenceNativeX11(): PresenceNative {
+  const { dpy, root, XInternAtom, XGetWindowProperty, XFetchName, XGetGeometry, XTranslateCoordinates, XQueryPointer, XFree } = openX11()
   const atom = (name: string): number => Number(XInternAtom(dpy, name, 1))
   const ATOM_NONE = 0
 
@@ -134,7 +139,7 @@ export function loadPresenceNativeX11(): PresenceNative {
     const a = atom(name)
     if (a === ATOM_NONE) return 0
     const at = [0n], fmt = [0], nitems = [0n], after = [0n], data = [null]
-    const r = XGetWindowProperty(dpy, win, a, 0, 4, false, 0, at, fmt, nitems, after, data)
+    const r: unknown = XGetWindowProperty(dpy, win, a, 0, 4, false, 0, at, fmt, nitems, after, data)
     if (r !== 0 || !data[0] || nitems[0] === 0n || fmt[0] !== 32) return 0
     const v = Number(koffi.decode(data[0], 'uint32'))
     XFree(data[0])
@@ -146,7 +151,7 @@ export function loadPresenceNativeX11(): PresenceNative {
     const a = atom(name)
     if (a === ATOM_NONE) return ''
     const at = [0n], fmt = [0], nitems = [0n], after = [0n], data = [null]
-    const r = XGetWindowProperty(dpy, win, a, 0, 256, false, 0, at, fmt, nitems, after, data)
+    const r: unknown = XGetWindowProperty(dpy, win, a, 0, 256, false, 0, at, fmt, nitems, after, data)
     if (r !== 0 || !data[0] || nitems[0] === 0n) return ''
     let text = ''
     try {

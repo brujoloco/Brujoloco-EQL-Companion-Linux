@@ -25,7 +25,7 @@ import { APP_PROFILER_ID, RenderProfiler } from './lib/renderMeter'
 
 /** The themed root: owns the MUI theme lifecycle via useTheme, so a theme swap rebuilds the
  *  ThemeProvider's value and re-renders the whole tree. Replaces the top-level `theme` const. */
-function ThemedRoot({ children }: { children: React.ReactNode }): JSX.Element {
+function ThemedRoot({ children }: { children: React.ReactNode }): React.JSX.Element {
   const { theme } = useTheme()
   return <ThemeProvider theme={theme}>{children}</ThemeProvider>
 }

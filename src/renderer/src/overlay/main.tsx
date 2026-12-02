@@ -86,7 +86,6 @@ function ThemedSurface(): React.JSX.Element {
     const off = window.eqOverlay?.onTheme?.((id: string) => { if (alive) applyTheme(id) })
     void window.eqOverlay?.themeGet?.().then((id: string) => { if (alive && id) applyTheme(id) }).catch(() => { /* store read best-effort */ })
     return () => { alive = false; off?.() }
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- mount-only: seed + subscribe once
   }, [])
   return <ThemeProvider theme={theme}><Surface /></ThemeProvider>
 }

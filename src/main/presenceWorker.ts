@@ -153,6 +153,30 @@ function makeHover(): {
   return { point, active: () => zones.size > 0, test, apply }
 }
 
+function makeCursorBlocks(): {
+  cursorBlock: (showing: boolean) => void
+  pointBlock: (pt: MutablePoint) => void
+} {
+  let lastCur = -1
+  let lastPtX = Number.NaN
+  let lastPtY = Number.NaN
+  return {
+    cursorBlock(showing: boolean): void {
+      const cur = showing ? 1 : 0
+      if (cur === lastCur) return
+      lastCur = cur
+      say(`C|${String(cur)}`)
+    },
+    pointBlock(pt: MutablePoint): void {
+      if (!Number.isFinite(pt.x) || !Number.isFinite(pt.y)) return
+      if (pt.x === lastPtX && pt.y === lastPtY) return
+      lastPtX = pt.x
+      lastPtY = pt.y
+      say(`P|${String(Math.round(pt.x))}|${String(Math.round(pt.y))}`)
+    }
+  }
+}
+
 /** The whole loop, once the surface is known to work. */
 function run(native: PresenceNative): void {
   const { eqRootWithSep, runningPollMs, tickMs, foregroundEveryTicks, watchCursor } = init
@@ -160,7 +184,6 @@ function run(native: PresenceNative): void {
   let paths = new Map<number, string>()
   let lastFg = ''
   let lastRun = -1
-  let lastCur = -1
   let nextRun = 0
   let fgCountdown = 0
   let faults = 0
@@ -221,43 +244,7 @@ function run(native: PresenceNative): void {
     say('H')
   }
 
-  /**
-   * The cursor block. EVERY TICK, and deliberately alone up at the top of `tick` (JOS-120).
-   *
-   * THE ONE `GetCursorInfo` IN THE APPLICATION, and therefore the one place the guard has to be
-   * (JOS-193). `watchCursor` is a constant for the life of this thread, so the branch is decided
-   * once by the caller rather than re-asked 69 times a second — with the ring off there is no
-   * cursor block in the loop at all, which is a stronger statement than "the call is skipped": the
-   * app is not in the cursor's message flow, and a tool like Yolomouse has nothing to share it
-   * with. `presence.ts` replaces the whole thread when the setting moves.
-   */
-  function cursorBlock(showing: boolean): void {
-    const cur = showing ? 1 : 0
-    if (cur === lastCur) return
-    lastCur = cur
-    say(`C|${String(cur)}`)
-  }
-
-  /**
-   * 0.2.19 — THE RING'S POSITION, riding the one cursor read the tick already made. CHANGE-DRIVEN
-   * like every other block on this wire: a still mouse costs nothing, a moving one is one short
-   * line per changed position, and the NaN a failed read leaves (both surfaces' failure rule)
-   * is silence rather than a teleport to nowhere — the same "a cursor nobody can read is not a
-   * cursor that moved" value `pointerWatch.ts` states. WHY THIS EXISTS AT ALL: Electron's
-   * `getCursorScreenPoint` is a live query on Windows and the LAST EVENT THIS APP SAW on X11
-   * (measured, 2026-10-25) — and the ring's window is click-through, so while the game owns the
-   * screen the app receives no pointer events and the halo froze where focus changed hands.
-   * The tick's `cursorShowing` read IS live on both platforms, so the point goes out with it.
-   */
-  let lastPtX = Number.NaN
-  let lastPtY = Number.NaN
-  function pointBlock(pt: MutablePoint): void {
-    if (!Number.isFinite(pt.x) || !Number.isFinite(pt.y)) return
-    if (pt.x === lastPtX && pt.y === lastPtY) return
-    lastPtX = pt.x
-    lastPtY = pt.y
-    say(`P|${String(Math.round(pt.x))}|${String(Math.round(pt.y))}`)
-  }
+  const { cursorBlock, pointBlock } = makeCursorBlocks()
 
   function tick(): void {
     try {
@@ -265,8 +252,10 @@ function run(native: PresenceNative): void {
       // when the ring is on, and makes the same single call itself when it is not.
       const hoverOn = hoverEveryTicks > 0 && hover.active()
       const showing = watchCursor || hoverOn ? native.cursorShowing(hover.point) : true
-      if (watchCursor) cursorBlock(showing)
-      if (watchCursor) pointBlock(hover.point)
+      if (watchCursor) {
+        cursorBlock(showing)
+        pointBlock(hover.point)
+      }
       if (hoverOn) {
         hoverCountdown -= 1
         if (hoverCountdown <= 0) {

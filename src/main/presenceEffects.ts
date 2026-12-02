@@ -365,11 +365,9 @@ export function refreshPresenceEffects(): void {
   // resizes the halo under the user's pointer instead of on the next restart.
   getCursorRingWindow()?.webContents.send(IPC.onCursorRingConfig, ring)
   // 0.2.19 — the ring's live point arrives from the watcher, converted to DIP on arrival.
-  if (!unsubRingPoint) {
-    unsubRingPoint = subscribeRingPoint((p) => {
-      lastWorkerPoint = dipPoint(p)
-    })
-  }
+  unsubRingPoint ??= subscribeRingPoint((p) => {
+    lastWorkerPoint = dipPoint(p)
+  })
   if (!unsubscribe) {
     // subscribePresence fires the callback immediately with what is already known, so this
     // single call both starts the watcher and applies the current state.

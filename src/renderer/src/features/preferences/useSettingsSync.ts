@@ -44,17 +44,9 @@ function importedText(channels: number): string {
   return `Settings imported. ${String(channels)} Discord channel${channels === 1 ? '' : 's'} added`
 }
 
-export function useSettingsSync(): SettingsSyncState {
-  const [busy, setBusy] = useState(false)
-  const [status, setStatus] = useState<SyncStatus>(NONE)
+function useTransferExport(setBusy: (busy: boolean) => void, say: (status: SyncStatus) => void) {
   const [includeDiscord, setIncludeDiscord] = useState(false)
   const [transfer, setTransfer] = useState('')
-  const [typed, setTyped] = useState('')
-  const [preview, setPreview] = useState<SharePreview | null>(null)
-  const [incoming, setIncoming] = useState(0)
-  const [takeDiscord, setTakeDiscord] = useState(false)
-
-  const say = useCallback((s: SyncStatus): void => setStatus(s), [])
 
   const exportSettings = useCallback((): void => {
     setBusy(true)
@@ -75,7 +67,7 @@ export function useSettingsSync(): SettingsSyncState {
         setBusy(false)
       }
     })()
-  }, [includeDiscord, say])
+  }, [includeDiscord, say, setBusy])
 
   const copyTransfer = useCallback((): void => {
     if (transfer === '') return
@@ -99,7 +91,21 @@ export function useSettingsSync(): SettingsSyncState {
         setBusy(false)
       }
     })()
-  }, [transfer, say])
+  }, [transfer, say, setBusy])
+
+  return { includeDiscord, setIncludeDiscord, transfer, exportSettings, copyTransfer, saveTransfer }
+}
+
+export function useSettingsSync(): SettingsSyncState {
+  const [busy, setBusy] = useState(false)
+  const [status, setStatus] = useState<SyncStatus>(NONE)
+  const [typed, setTyped] = useState('')
+  const [preview, setPreview] = useState<SharePreview | null>(null)
+  const [incoming, setIncoming] = useState(0)
+  const [takeDiscord, setTakeDiscord] = useState(false)
+
+  const say = useCallback((s: SyncStatus): void => setStatus(s), [])
+  const exportState = useTransferExport(setBusy, say)
 
   const clearPreview = useCallback((): void => {
     setPreview(null)
@@ -179,12 +185,7 @@ export function useSettingsSync(): SettingsSyncState {
   return {
     busy,
     status,
-    includeDiscord,
-    setIncludeDiscord,
-    transfer,
-    exportSettings,
-    copyTransfer,
-    saveTransfer,
+    ...exportState,
     typed,
     setTyped,
     openTransfer,

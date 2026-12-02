@@ -369,9 +369,19 @@ export const THEMES: ThemeDef[] = [
 /** O(1) id → palette. Falls back to the default theme if the id is unknown. */
 const BY_ID = new Map<string, ThemeDef>(THEMES.map((t) => [t.id, t]))
 
+function getDefaultTheme(): ThemeDef {
+  const theme = BY_ID.get(DEFAULT_THEME_ID)
+  if (!theme) {
+    throw new Error(`Missing default theme: ${DEFAULT_THEME_ID}`)
+  }
+  return theme
+}
+
+const DEFAULT_THEME = getDefaultTheme()
+
 /** Look up a theme by id; unknown ids return the default (Arcane), never null. */
 export function themeById(id: string): ThemeDef {
-  return BY_ID.get(id) ?? BY_ID.get(DEFAULT_THEME_ID)!
+  return BY_ID.get(id) ?? DEFAULT_THEME
 }
 
 /** The default theme's palette — the byte-identical Arcane palette. */

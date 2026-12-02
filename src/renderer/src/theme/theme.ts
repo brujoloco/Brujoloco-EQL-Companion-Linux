@@ -216,12 +216,10 @@ function groundFor(p: ThemePalette) {
   }
 }
 
-export function makeTheme(p: ThemePalette, neon: string) {
+function coreComponentOverrides(p: ThemePalette, neon: string) {
   const ACCENT_EDGE = withAlpha(p.accent, 0.18)
   const GLOW = `0 0 14px ${withAlpha(p.accent, 0.35)}`
-  makeBase(p) // also assigns the module-scope `base` the override body reads
-  return createTheme(base, {
-  components: {
+  return {
     MuiCssBaseline: {
       styleOverrides: { ...groundFor(p), ...scrollbarsFor(base), ...tooltipAnchors }
     },
@@ -276,7 +274,12 @@ export function makeTheme(p: ThemePalette, neon: string) {
           minHeight: 40
         }
       }
-    },
+    }
+  }
+}
+
+function dataComponentOverrides(p: ThemePalette, neon: string) {
+  return {
     // THE CONSOLE HEALTH BAR: a segmented fill. The segments are a mask on the bar element, so
     // every `LinearProgress` in the tree — determinate or not — reads as a row of cells.
     MuiLinearProgress: {
@@ -359,7 +362,13 @@ export function makeTheme(p: ThemePalette, neon: string) {
       }
     }
   }
-})
+}
+
+export function makeTheme(p: ThemePalette, neon: string) {
+  makeBase(p) // also assigns the module-scope `base` the override body reads
+  return createTheme(base, {
+    components: { ...coreComponentOverrides(p, neon), ...dataComponentOverrides(p, neon) }
+  })
 }
 
 /** The default theme, built from the current PALETTE. Back-comat for any importer that still

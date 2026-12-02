@@ -37,9 +37,6 @@ import {
 /** A settings bundle, standing in for the real `EQC1-` line (this file never encodes one). */
 const SETTINGS = `EQC1-${'abcDEF012_-'.repeat(20)}`
 
-/** The service's own id shape: ten characters out of `[A-Za-z0-9]`. */
-const CODE = 'Ab3dE9fGh1'
-
 /** One connected channel, in the classes `shared/discordWebhook.ts` states. */
 const CHANNEL: DiscordChannel = {
   id: '1234567890123456789',

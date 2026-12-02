@@ -31,11 +31,21 @@ import { KnownItemTooltip } from '../../lib/KnownItemTooltip'
  */
 export const BUILD_ITEM_NAME_TESTID = 'build-item-name'
 
+interface BuildItemAnchorProps {
+  'data-testid'?: string
+}
+
 /** An item name on the Build tab: hover for the item window, click for whatever the caller wired. */
-export function BuildItemName({ name, children }: { name: string; children: ReactElement }): JSX.Element {
+export function BuildItemName({
+  name,
+  children
+}: {
+  name: string
+  children: ReactElement<BuildItemAnchorProps>
+}): JSX.Element {
   // The same clone `lib/Tooltip` makes for its cursor class, for the same reason: no wrapper
   // element, so nothing about the row's layout moves.
-  const anchor = cloneElement(children, { 'data-testid': BUILD_ITEM_NAME_TESTID } as Partial<unknown>)
+  const anchor = cloneElement(children, { 'data-testid': BUILD_ITEM_NAME_TESTID })
   return (
     <KnownItemTooltip name={name} clickThrough>
       {anchor}

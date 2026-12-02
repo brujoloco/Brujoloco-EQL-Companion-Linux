@@ -776,19 +776,25 @@ export interface UpdateChipLine {
 /** The human sentence the no-feed failure carries; matched by prefix so the copy stays in one piece. */
 export const NO_FEED_PREFIX = 'No release carries the updater file yet'
 
+function quietFailure(ui: UpdateChipState): { failed: boolean; message?: string } {
+  if (ui.kind !== 'quiet') return { failed: false }
+  return { failed: ui.failed, message: ui.message }
+}
+
+function updateChipTip(failed: boolean, message: string | undefined, noFeed: boolean): string {
+  if (noFeed) return `${message}. Click to check again.`
+  if (failed) return `Last check didn't complete${message ? ` - ${message}` : ''}. Click to try again.`
+  return 'Click to check for updates'
+}
+
 export function updateChipLine(ui: UpdateChipState, ctx: UpdateChipLineCtx): UpdateChipLine {
   const vPrefix = ctx.version ? `v${ctx.version} · ` : ''
-  const failed = ui.kind === 'quiet' && ui.failed
-  const message = ui.kind === 'quiet' ? ui.message : undefined
+  const { failed, message } = quietFailure(ui)
   // 0.2.32: the known, expected state of a repo whose releases do not carry the updater
   // file yet reads as RESTING, not as a failure - "failed" for "nothing published to
   // check against" is the app crying wolf about its own release schedule.
-  const noFeed = failed === true && message !== undefined && message.startsWith(NO_FEED_PREFIX)
-  const tip = noFeed
-    ? `${message}. Click to check again.`
-    : failed
-      ? `Last check didn't complete${message ? ` - ${message}` : ''}. Click to try again.`
-      : 'Click to check for updates'
+  const noFeed = failed && (message?.startsWith(NO_FEED_PREFIX) ?? false)
+  const tip = updateChipTip(failed, message, noFeed)
 
   // Transient work speaks for itself, and a check in flight outranks whatever the last one said —
   // including a failure, which the click is in the middle of retrying.

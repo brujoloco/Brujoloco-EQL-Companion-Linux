@@ -170,6 +170,8 @@ function requestQuit(): void {
  * being two answers: both render the value the store just returned, never a remembered copy.
  */
 function buildMenu(prefs: CloseToTrayPrefs): Menu {
+  // WHY: Electron's supported factory returns a real Menu; the rule misses static factories.
+  // eslint-disable-next-line @typescript-eslint/no-unsafe-class-instance-assignment
   return Menu.buildFromTemplate([
     { label: 'Open Brujoloco EQL Companion', click: restoreMainWindow },
     {

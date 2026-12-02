@@ -6,7 +6,7 @@
 // distinct so a chart never draws two lanes in one colour.
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { THEMES } from '../src/shared/themes'
+import { DEFAULT_THEME_ID, THEMES, themeById } from '../src/shared/themes'
 
 function rgb(hex: string): number[] { return [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)) }
 function lin(c: number): number { const s = c / 255; return s <= 0.03928 ? s / 12.92 : Math.pow((s + 0.055) / 1.055, 2.4) }
@@ -42,4 +42,8 @@ test('every theme keeps the five series tokens distinguishable (accent may repea
 test('at least 25 themes ship and the default Arcane id is present', () => {
   assert.ok(THEMES.length >= 25, `expected ≥25 themes, got ${THEMES.length}`)
   assert.ok(THEMES.some((t) => t.id === 'arcane'), 'default Arcane theme missing')
+})
+
+test('an unknown theme id falls back to the complete default theme', () => {
+  assert.equal(themeById('not-a-theme'), themeById(DEFAULT_THEME_ID))
 })

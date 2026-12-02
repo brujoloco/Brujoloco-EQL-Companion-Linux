@@ -47,7 +47,7 @@ test('the worker says P on the cursor tick, change-driven, NaN is silence', () =
   const worker = src('../src/main/presenceWorker.ts')
   assert.match(
     worker,
-    /if \(watchCursor\) cursorBlock\(showing\)\s*\n\s*if \(watchCursor\) pointBlock\(hover\.point\)/,
+    /if \(watchCursor\) \{\s*\n\s*cursorBlock\(showing\)\s*\n\s*pointBlock\(hover\.point\)\s*\n\s*\}/,
     'the point rides the same tick as the cursor read — a second cursor syscall is the thing the fast-tick design exists to prevent'
   )
   assert.match(
@@ -81,7 +81,7 @@ test('the stream prefers the watcher point; Electron is the pre-first-P fallback
   )
   assert.match(
     effects,
-    /unsubRingPoint = subscribeRingPoint\(\(p\) => \{\s*\n\s*lastWorkerPoint = dipPoint\(p\)\s*\n\s*\}\)/,
+    /unsubRingPoint \?\?= subscribeRingPoint\(\(p\) => \{\s*\n\s*lastWorkerPoint = dipPoint\(p\)\s*\n\s*\}\)/,
     'the point is converted once on arrival, at the watcher rate, not per sample'
   )
   assert.match(

@@ -76,7 +76,7 @@ export function registerSyncIpc(): void {
     const openOpts = {
       title: 'Open settings transfer',
       filters: [{ name: 'Settings transfer', extensions: ['txt'] }],
-      properties: ['openFile'] as Array<'openFile'>
+      properties: ['openFile'] as 'openFile'[]
     }
     const win = (await import('../windows')).getMainWindow()
     const picked = win === null ? await dialog.showOpenDialog(openOpts) : await dialog.showOpenDialog(win, openOpts)

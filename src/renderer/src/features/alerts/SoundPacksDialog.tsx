@@ -25,19 +25,16 @@ import {
   Button,
   Dialog,
   DialogContent,
-  DialogTitle,
-  IconButton,
   LinearProgress,
   Stack,
   TextField,
   Typography
 } from '@mui/material'
-import CloseIcon from '@mui/icons-material/Close'
-import RefreshIcon from '@mui/icons-material/Refresh'
 import type { PackInstallProgress, RegistryPackView, SoundPack } from '@shared/types'
 import { currentPrefs } from './player'
 import { invalidateSoundCaches, playPreviewSound, revokePreviewCache, stopPreview } from './soundCache'
 import SoundPackRow, { type PreviewState } from './SoundPackRow'
+import { OnlinePackDisclosure, SoundPacksDialogTitle } from './SoundPacksDialogSections'
 
 interface RegistryState {
   packs: RegistryPackView[]
@@ -48,7 +45,7 @@ interface RegistryState {
 }
 
 /** The registry listing itself: fetched on open, re-fetchable with `force`. */
-function useRegistryPacks(open: boolean): RegistryState {
+function useRegistryPacks(): RegistryState {
   const [packs, setPacks] = useState<RegistryPackView[]>([])
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -358,7 +355,7 @@ export default function SoundPacksDialog({
   /** Called after a successful install/uninstall so the parent refreshes packs. */
   onInstalledChange: () => void
 }): JSX.Element {
-  const registry = useRegistryPacks(open)
+  const registry = useRegistryPacks()
   const installer = usePackInstall(registry.load, onInstalledChange)
   const preview = usePackPreviews(open)
   const { search, setSearch, filtered } = usePackSearch(registry.packs)
@@ -367,27 +364,13 @@ export default function SoundPacksDialog({
 
   return (
     <Dialog open={open} onClose={onClose} maxWidth="md" fullWidth>
-      <DialogTitle sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-        <Box sx={{ flexGrow: 1 }}>Sound packs</Box>
-        {!showDisclosure && (
-          <>
-            <Typography variant="caption" color="text.secondary">
-              {registry.packs.length} packs
-            </Typography>
-            <IconButton
-              size="small"
-              onClick={() => void registry.load(true)}
-              disabled={registry.loading}
-              title="Refresh"
-            >
-              <RefreshIcon fontSize="small" />
-            </IconButton>
-          </>
-        )}
-        <IconButton size="small" onClick={onClose} title="Close">
-          <CloseIcon fontSize="small" />
-        </IconButton>
-      </DialogTitle>
+      <SoundPacksDialogTitle
+        count={registry.packs.length}
+        loading={registry.loading}
+        showDisclosure={showDisclosure}
+        onRefresh={() => void registry.load(true)}
+        onClose={onClose}
+      />
       <DialogContent>
         <Stack spacing={1.5} sx={{ mt: 0.5 }}>
           {!showDisclosure && (
@@ -407,31 +390,12 @@ export default function SoundPacksDialog({
           />
 
           {showDisclosure && (
-            <Stack spacing={1.5} sx={{ p: 2, border: 1, borderColor: 'divider', borderRadius: 1 }} data-testid="pack-online-disclosure">
-              <Typography variant="body2">
-                Online packs are not loaded yet, and nothing has connected anywhere.
-              </Typography>
-              <Typography variant="body2" color="text.secondary">
-                Browsing loads a list of several hundred fan-made sound packs from
-                peonping.github.io - the openpeon.com community registry, a third-party
-                site this app does not own or control. Installing one downloads its
-                files from GitHub. Nothing about you is sent; the connection is a
-                plain download. The packs are game-audio clips made by community
-                members, typically CC-BY-NC - personal use.
-              </Typography>
-              <Button
-                variant="contained"
-                size="small"
-                sx={{ alignSelf: 'flex-start' }}
-                data-testid="pack-browse-online"
-                onClick={() => {
-                  setBrowsed(true)
-                  void registry.load(false)
-                }}
-              >
-                Browse online packs
-              </Button>
-            </Stack>
+            <OnlinePackDisclosure
+              onBrowse={() => {
+                setBrowsed(true)
+                void registry.load(false)
+              }}
+            />
           )}
 
           <RegistryError error={registry.error} fromCache={registry.fromCache} />

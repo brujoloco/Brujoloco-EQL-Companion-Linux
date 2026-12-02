@@ -40,17 +40,6 @@ const AAD = Buffer.from('brujoloco-sync-v1', 'utf8')
 
 const ALGO = 'aes-256-gcm'
 
-/**
- * A service code, as this app is willing to spell one: the service mints ten characters out of
- * `[A-Za-z0-9]`. Generous rather than exact so a future length is not a silent refusal, and CLOSED
- * because the value is concatenated into a request path - the argument `share/net.ts SHARE_ID`
- * makes, for the same reason.
- */
-const SERVICE_CODE = /^[A-Za-z0-9]{6,32}$/
-
-/** …and the key half: base64url, bounded so a decode cannot be handed a megabyte of text. */
-const KEY_CHARS = /^[A-Za-z0-9_-]{12,64}$/
-
 /** The settings bundle is one `EQC1-` line; the cap is the codec's own, not a new opinion. */
 const MAX_SETTINGS_CHARS = 200_000
 
