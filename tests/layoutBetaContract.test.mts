@@ -10,7 +10,7 @@ const read = (path: string): string => readFileSync(join(ROOT, path), 'utf8')
 test('the beta has a separate package and desktop identity', () => {
   const pkg = JSON.parse(read('package.json')) as { name: string; version: string }
   assert.equal(pkg.name, 'eql-companion-layout-beta')
-  assert.equal(pkg.version, '0.2.37-beta.2')
+  assert.equal(pkg.version, '0.2.37-beta.3')
   const builder = read('electron-builder.yml')
   assert.match(builder, /appId: com\.brujoloco\.eql\.layoutbeta/)
   assert.match(builder, /productName: Brujoloco EQL Companion Layout Beta/)

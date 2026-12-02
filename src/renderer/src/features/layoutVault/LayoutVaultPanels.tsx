@@ -1,10 +1,10 @@
 import { type Dispatch, type JSX, type ReactNode, type SetStateAction, useState } from 'react'
 import { FileDownload, FileUpload } from '@mui/icons-material'
 import {
-  Alert, Box, Button, Checkbox, Chip, CircularProgress, Divider, FormControlLabel,
-  List, ListItem, ListItemText, Paper, Stack, Tab, Tabs, TextField, Typography
+  Alert, Box, Button, Chip, CircularProgress, Divider, Paper, Stack, Tab, Tabs, TextField, Typography
 } from '@mui/material'
 import type { ArchivePreview, ExportResult, RestoreResult, VaultItem } from '@shared/layoutVault'
+import { VaultItemGroups } from './VaultItemGroups'
 
 type VaultTab = 'export' | 'import'
 
@@ -25,30 +25,6 @@ function fileName(path: string): string {
 
 function selectedItems(items: VaultItem[], selected: Set<string>): VaultItem[] {
   return items.filter((item) => selected.has(item.id))
-}
-
-function toggleSelection(id: string, onSelected: Dispatch<SetStateAction<Set<string>>>): void {
-  onSelected((current) => {
-    const next = new Set(current)
-    if (next.has(id)) next.delete(id)
-    else next.add(id)
-    return next
-  })
-}
-
-function ItemRow({ item, checked, onToggle, prefix }: { item: VaultItem; checked: boolean; onToggle: () => void; prefix: string }): JSX.Element {
-  return (
-    <ListItem disablePadding data-testid={`${prefix}-item`} data-item-id={item.id}>
-      <FormControlLabel
-        sx={{ width: '100%', mx: 0, px: 1, py: 0.5, alignItems: 'flex-start' }}
-        control={<Checkbox checked={checked} onChange={onToggle} size="small" sx={{ mt: 0.25 }} />}
-        label={<ListItemText
-          primary={<Stack direction="row" spacing={1} alignItems="center"><span>{item.label}</span>{!item.defaultSelected && <Chip size="small" variant="outlined" label="optional" />}</Stack>}
-          secondary={`${item.scope} | ${item.files.length} files | ${formatBytes(item.size)}`}
-        />}
-      />
-    </ListItem>
-  )
 }
 
 export function VaultHeader({ root, busy, onChoose, onRescan }: {
@@ -218,9 +194,7 @@ export function ImportPanel({ archive, selected, root, busy, onSelected, onImpor
       </Box>
       {sensitive > 0 && <Alert data-testid="vault-import-sensitive-warning" severity="warning">{sensitive} item(s) containing personal data or logs are selected for restore.</Alert>}
       <Alert severity="info">Close EverQuest Legends before restoring. Every replaced file is backed up first; nothing changes until you confirm.</Alert>
-      <List dense disablePadding sx={{ flexGrow: 1, minHeight: 80, overflow: 'auto', borderTop: 1, borderBottom: 1, borderColor: 'divider' }}>
-        {archive.items.map((item) => <ItemRow key={item.id} item={item} checked={selected.has(item.id)} onToggle={() => toggleSelection(item.id, onSelected)} prefix="vault-import" />)}
-      </List>
+      <VaultItemGroups items={archive.items} selected={selected} busy={busy} onSelected={onSelected} prefix="vault-import" />
       <Stack direction="row" justifyContent="space-between" alignItems="center" flexWrap="wrap" gap={1}>
         <Typography variant="body2" color="text.secondary">Archive verified. Restore remains a separate, confirmed action.</Typography>
         <Button data-testid="vault-restore" variant="contained" color="warning" disabled={selected.size === 0 || busy || !root} onClick={onRestore}>Review and restore</Button>
@@ -233,7 +207,6 @@ export function VaultBrowser({ items, selected, busy, onSelected }: {
   items: VaultItem[]; selected: Set<string>; busy: boolean; onSelected: Dispatch<SetStateAction<Set<string>>>
 }): JSX.Element {
   const [search, setSearch] = useState('')
-  const visible = items.filter((item) => `${item.label} ${item.path} ${item.scope}`.toLowerCase().includes(search.toLowerCase()))
   const allSelected = items.length > 0 && selected.size === items.length
   const chosen = selectedItems(items, selected)
   const selectedBytes = chosen.reduce((sum, item) => sum + item.size, 0)
@@ -247,11 +220,9 @@ export function VaultBrowser({ items, selected, busy, onSelected }: {
       </Stack>
       <Typography data-testid="vault-selection-summary" variant="body2" color="text.secondary">{selected.size} of {items.length} items selected | {formatBytes(selectedBytes)}</Typography>
       {sensitive > 0 && <Alert data-testid="vault-sensitive-warning" severity="warning">{sensitive} optional item(s), including personal data or logs, are selected for export.</Alert>}
-      <Paper variant="outlined" sx={{ flexGrow: 1, minHeight: 0, overflow: 'auto' }}>
-        {busy && <Stack alignItems="center" p={3}><CircularProgress size={28} /></Stack>}
-        {!busy && items.length === 0 && <Typography color="text.secondary" p={2}>No layout files found.</Typography>}
-        {!busy && <List dense disablePadding>{visible.map((item) => <ItemRow key={item.id} item={item} checked={selected.has(item.id)} onToggle={() => toggleSelection(item.id, onSelected)} prefix="vault" />)}</List>}
-      </Paper>
+      {busy && <Paper variant="outlined" sx={{ flexGrow: 1 }}><Stack alignItems="center" p={3}><CircularProgress size={28} /></Stack></Paper>}
+      {!busy && items.length === 0 && <Paper variant="outlined" sx={{ flexGrow: 1 }}><Typography color="text.secondary" p={2}>No layout files found.</Typography></Paper>}
+      {!busy && items.length > 0 && <VaultItemGroups items={items} selected={selected} busy={busy} onSelected={onSelected} prefix="vault" search={search} />}
     </>
   )
 }
