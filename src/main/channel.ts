@@ -24,8 +24,8 @@ import { logConsoleError, logInfo } from './errorLog'
  * `app.getPath('userData')` — nothing in the codebase hardcodes a path, so redirecting the
  * root redirects every consumer):
  *
- *   prod (app.isPackaged)  → %APPDATA%\everquest-companion
- *   dev  (!isPackaged)     → %APPDATA%\everquest-companion-dev
+ *   prod (app.isPackaged)  → %APPDATA%\everquest-companion-layout-beta
+ *   dev  (!isPackaged)     → %APPDATA%\everquest-companion-layout-beta-dev
  *   e2e  (EQ_E2E=1)        → a throwaway temp dir (wiped per run by the harness)
  *
  * Distinct dirs ⇒ distinct single-instance locks (Chromium's ProcessSingleton keys its
@@ -43,8 +43,8 @@ import { logConsoleError, logInfo } from './errorLog'
 export type AppChannel = 'prod' | 'dev' | 'e2e'
 
 /** userData dir names, relative to `app.getPath('appData')` (%APPDATA% on Windows). */
-const PROD_DIR_NAME = 'everquest-companion'
-const DEV_DIR_NAME = 'everquest-companion-dev'
+const PROD_DIR_NAME = 'everquest-companion-layout-beta'
+const DEV_DIR_NAME = 'everquest-companion-layout-beta-dev'
 /** Pre-rename shared dir (product was "eq-tools"); source of the one-time seed. */
 const LEGACY_DIR_NAME = 'eq-tools'
 

@@ -57,6 +57,7 @@ import FeedbackDialog from './features/feedback/FeedbackDialog'
 // keep the tree out of packaged bytes. The owner released the tab, so that file is gone and this is
 // an ordinary static import like the eleven views above it.
 import CharacterView from './features/character/CharacterView'
+import LayoutVaultView from './features/layoutVault/LayoutVaultView'
 import { SpellDrill } from './features/spells/SpellPage'
 import { QuestsBranch } from './features/quests/QuestsView'
 import { ZoneLootBranch } from './features/zoneloot/ZoneLootView'
@@ -229,6 +230,7 @@ function ViewContent({
   // …and the two share dialogs (a character card, and a FIGHT - 2026-09-11) to where a Discord
   // channel is connected.
   const onOpenSharingPrefs = useCallback(() => openSection('sharing'), [openSection])
+  if (view === 'layoutVault') return <LayoutVaultView />
   if (view === 'preferences') {
     return (
       <PreferencesView key={prefs.section ?? 'prefs'} onSendFeedback={onSendFeedback} section={prefs.section} />

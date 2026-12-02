@@ -84,15 +84,14 @@ test('the domain roots exist too, and the two lists do not contradict each other
   }
 })
 
-test('the carved-out TYPE still lives in the module the carve-out assumes', () => {
-  // `RespawnWatchPref` is excluded BY NAME because it shares a file with real respawn rows. If it
-  // moves, the exclusion silently stops applying and a user preference starts being called domain
-  // data — which would put an exemption on a line that never needed one.
-  const respawn = readFileSync(join(ROOT, 'src', 'shared', 'respawn.ts'), 'utf8')
+test('every carved-out TYPE still has a declaration in shared', () => {
+  const sources = ['respawn.ts', 'layoutVault.ts'].map((file) =>
+    readFileSync(join(ROOT, 'src', 'shared', file), 'utf8')
+  )
   for (const name of NOT_DOMAIN_TYPES) {
     assert.ok(
-      respawn.includes(`interface ${name}`) || respawn.includes(`type ${name}`),
-      `${name} is carved out by name but is no longer declared in shared/respawn.ts`
+      sources.some((source) => source.includes(`interface ${name}`) || source.includes(`type ${name}`)),
+      `${name} is carved out by name but no longer has a shared declaration`
     )
   }
 })

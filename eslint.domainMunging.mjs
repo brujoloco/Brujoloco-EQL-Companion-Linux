@@ -155,7 +155,8 @@ const NOT_DOMAIN_MODULES = [
  * into the engine, not a row served out of it. Excluding by module would have taken the real
  * respawn rows with it, so the exception is by NAME, which is narrow and visible.
  */
-const NOT_DOMAIN_TYPES = ['RespawnWatchPref']
+// VaultItem describes the user's own files and preferences, not live game-world state.
+const NOT_DOMAIN_TYPES = ['RespawnWatchPref', 'VaultItem']
 
 /** The methods ruling 4 names, plus the one this codebase spells aggregations with. */
 const MUNGERS = new Set(['sort', 'filter', 'reduce', 'flatMap'])

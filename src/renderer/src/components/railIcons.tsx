@@ -177,6 +177,16 @@ export function TimersMark(p: SvgIconProps): JSX.Element {
   )
 }
 
+/** Layout Vault - an archive box with an export arrow. */
+export function LayoutVaultMark(p: SvgIconProps): JSX.Element {
+  return (
+    <Mark {...p}>
+      <path d="M4 8h16v12H4zM3 4h18v4H3zM9 11h6" />
+      <path d="M12 12v5m-2-2 2 2 2-2" />
+    </Mark>
+  )
+}
+
 /** Preferences — three slider tracks with knobs. */
 export function PreferencesMark(p: SvgIconProps): JSX.Element {
   return (

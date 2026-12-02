@@ -1,6 +1,6 @@
 {
-  "name": "eql-companion-brujoloco",
-  "version": "0.2.37",
+  "name": "eql-companion-layout-beta",
+  "version": "0.2.37-beta.1",
   "license": "FSL-1.1-MIT",
   "description": "Brujoloco EQL Companion — the EverQuest Legends desktop companion (Linux Edition). Live log parsing, overlays, quests, gear and crafting.",
   "main": "./out/main/index.js",
@@ -55,6 +55,7 @@
     "chokidar": "^4.0.1",
     "electron-store": "^8.2.0",
     "electron-updater": "^6.8.9",
+    "fflate": "0.8.3",
     "koffi": "2.16.3",
     "onnxruntime-node": "1.20.1",
     "phonemizer": "1.2.1",

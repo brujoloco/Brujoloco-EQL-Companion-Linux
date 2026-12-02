@@ -71,6 +71,7 @@ import { registerSpeechIpc } from './speech'
 import { registerUiScaleIpc } from './uiScale'
 // The runtime color-theme switcher (./theme.ts): themeGet/themeSet handlers.
 import { registerThemeIpc } from './theme'
+import { registerLayoutVaultIpc } from '../layoutVault/ipc'
 // The celebration toast's producer channel. It lives beside the window it feeds (src/main/toast.ts)
 // rather than in this folder, because everything it does is window fan-out + item resolution.
 import { registerToastIpc } from '../toast'
@@ -110,6 +111,7 @@ import { registerEngineLaunchIpc } from './engine'
 // deleting the flag beside it leaves the gate strictly more honest rather than weaker.
 
 export function registerIpc(): void {
+  registerLayoutVaultIpc()
   registerCharacterIpc()
   // UNGATED SINCE JOS-327. This line read `if (UNRELEASED) …` from JOS-45 until the owner released
   // the Character tab as the gear area's last face; the channel is an ordinary one now. The flag

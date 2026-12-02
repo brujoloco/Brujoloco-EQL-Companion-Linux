@@ -38,6 +38,7 @@ import { phoneApi } from './phoneApi'
 import { awayAlertsApi } from './awayAlerts'
 // The quest tracker's read/write pair (EQ Zera), split out for the same file-mass reason.
 import { questsApi } from './questsApi'
+import { layoutVaultBridge } from './layoutVault'
 import { craftApi } from './craftApi'
 import { feedbackApi } from './feedbackApi'
 // The `/outputfile` registry's one IPC shape (JOS-44) — command, why-clause, and the dump's own
@@ -263,6 +264,7 @@ export interface RendererErrorReport {
 }
 
 const api = {
+  ...layoutVaultBridge,
   // The performance HUD's five methods (./perf.ts). Spread rather than inlined for file size
   // alone; on `window.eq` they are indistinguishable from every method written out below.
   ...perfBridge,

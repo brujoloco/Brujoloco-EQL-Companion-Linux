@@ -11,6 +11,7 @@ import {
   FeedbackMark,
   GearMark,
   LevelingMark,
+  LayoutVaultMark,
   LootMark,
   MapsMark,
   MobsMark,
@@ -157,6 +158,7 @@ const ROWS: NavRow[] = [
     opens: loadGearTab
   },
   { view: 'maps', icon: <MapsMark /> },
+  { view: 'layoutVault', icon: <LayoutVaultMark />, badge: BETA },
   { view: 'bosses', icon: <BossesMark /> },
   { view: 'posky', icon: <PoskyMark /> },
   { view: 'alerts', icon: <AlertsMark /> },

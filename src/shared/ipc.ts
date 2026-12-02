@@ -1275,6 +1275,15 @@ export const IPC = {
   // re-fire, no stacking and no re-show, so the renderer needs no rate limiting of its own.
   onLogSwitchNudge: 'log:switchNudge',
 
+  // ---- layout vault (local ZIP export/import) ----
+  vaultDiscover: 'vault:discover',
+  vaultChooseRoot: 'vault:choose-root',
+  vaultScan: 'vault:scan',
+  vaultExport: 'vault:export',
+  vaultOpenArchive: 'vault:open-archive',
+  vaultRestore: 'vault:restore',
+  vaultShowBackup: 'vault:show-backup',
+
   // ---- error harness (renderer -> main, fire-and-forget) ----
   // window.onerror / onunhandledrejection / React ErrorBoundary report here so
   // renderer crashes land in errors.log + dev stdout and never leave a blank window.

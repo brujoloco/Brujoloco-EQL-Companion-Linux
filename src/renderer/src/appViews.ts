@@ -8,6 +8,7 @@ export type View =
   | 'combat'
   | 'mobs'
   | 'maps'
+  | 'layoutVault'
   | 'bosses'
   | 'posky'
   | 'alerts'
@@ -76,6 +77,7 @@ export const VIEW_LABELS: Record<View, string> = {
   combat: 'Combat',
   mobs: 'Mobs',
   maps: 'Maps',
+  layoutVault: 'Layout Vault',
   bosses: 'Raid Targets',
   posky: 'Plane of Sky',
   alerts: 'Alerts',
@@ -117,6 +119,7 @@ const KNOWN_VIEWS: View[] = [
   'combat',
   'mobs',
   'maps',
+  'layoutVault',
   'bosses',
   'posky',
   'alerts',
