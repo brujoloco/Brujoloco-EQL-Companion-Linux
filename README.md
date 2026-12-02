@@ -22,10 +22,14 @@ the main theme now, so a colour swap recolours them too. Every theme is checked 
 contrast so the text stays legible at any palette you pick. 🎨
 
 
-**Layout Vault** exports layouts, character settings, UI skins, optional files, and selected game
-screenshots into one checksummed local ZIP. Basic, Optional, and Screenshots tabs keep the choice
-clear; personal data and screenshots stay unselected until you choose them. Import and restore
-are separate, confirmed actions. No cloud. 📸📦
+### 0.2.38 — Layout Vault
+
+- Layout Vault is ready for prime time - pack your layouts, character settings and UI skins into one local ZIP, then bring them back with verified files and a backup before anything changes. 🧙
+- Basic and Optional tabs keep everyday files apart from logs and personal data. Optional items stay unselected until you explicitly choose them - your business stays your business. 💚
+- Screenshots now have their own tab with thumbnails, so you can see your captured moments and choose which ones ride along in the export. 📸
+- Import and export have their own workspaces, with clear file contents, sizes and destinations before you commit. No cloud, no funny business, just your layout in a ZIP. ✨
+
+**[Download the current 0.2.38 release](https://github.com/brujoloco/Brujoloco-EQL-Companion-Linux/releases/tag/v0.2.38).** The previous working release, [0.2.37](https://github.com/brujoloco/Brujoloco-EQL-Companion-Linux/releases/tag/v0.2.37), remains available.
 
 The full list of what was added and changed also lives **inside the app** — open **Preferences →
 What's new** and browse the release entries for the whole story. 📜
