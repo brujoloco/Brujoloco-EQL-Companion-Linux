@@ -20,9 +20,12 @@
 //! `slot | effectId | base | limit | calc | max` rather than `… | max | calc`.
 //!
 //! The JavaScript semantics are the hard part. Every scalar goes through `Number(x)` or
-//! `Number(x) || 0`, and the row filter is `f.length < 172` — not 173, so a row with exactly 172
-//! fields passes and then reads `undefined` for its slots. Those are the behaviour the app ships,
-//! and a port that corrected them would disagree with the app on real rows. See [`js_number`].
+//! `Number(x) || 0`. Those are the behaviour the app ships, and a port that corrected them would
+//! disagree with the app on real rows. See [`js_number`].
+//!
+//! The row filter is the app's `realign`: a row is read only at a width that has been measured
+//! ([`layout::KNOWN_ROW_LENGTHS`] — 173, 174, 190, 191), and the patched layouts are mapped back
+//! onto the original field map. See [`layout`].
 
 use eqlog::jsstr::js_trim;
 use eqlog::names::spell_canon_key;
@@ -58,7 +61,11 @@ const F_CATEGORY: usize = 86;
 const F_SUBCATEGORY: usize = 87;
 const F_RESIST_ADJ: usize = 78;
 const F_AE_MAX_TARGETS: usize = 143;
+/// The effect slots' index on the original map; [`layout`] keys its widths off it.
 const F_SLOTS: usize = 172;
+
+pub mod layout;
+use layout::realign;
 
 const EFFECT_HITPOINTS: f64 = 0.0;
 const EFFECT_CHARM: f64 = 22.0;
@@ -601,10 +608,9 @@ pub fn parse_spells_us(text: &str) -> SpellTable {
         if line.is_empty() {
             continue;
         }
-        let f: Vec<&str> = line.split('^').collect();
-        if f.len() < F_SLOTS {
+        let Some(f) = realign(line.split('^').collect()) else {
             continue;
-        }
+        };
         let Some(name) = field(&f, F_NAME) else {
             continue;
         };
@@ -1029,21 +1035,17 @@ mod tests {
     }
 
     #[test]
-    fn a_row_with_exactly_one_hundred_and_seventy_two_fields_is_kept() {
-        // `f.length < 172`, not `< 173`. The row passes and then reads `undefined` for its slots,
-        // which is no slots rather than a panic. Tightening the bound would drop rows the app
-        // keeps.
+    fn a_row_with_exactly_one_hundred_and_seventy_two_fields_is_dropped() {
+        // It used to be KEPT, by a `f.length < 172` filter that then read `undefined` for its
+        // slots. 172 is exactly the width a patch that DROPS a column writes, and reading one is
+        // every later field off by one with no slots at all. The app's `realign` skips it; the two
+        // readers agree.
         let mut f = vec!["0".to_string(); 172];
         f[F_NAME] = "Short Row".to_string();
         for i in 0..F_CLASS_COUNT {
             f[F_CLASS_FIRST + i] = "255".to_string();
         }
-        let table = parse_spells_us(&f.join("^"));
-        assert_eq!(table.len(), 1);
-        let info = table.into_values().next().expect("one");
-        assert!(info.hp.is_empty());
-        assert!(info.debuff_slots.is_empty());
-        assert_eq!(info.level_cap, None);
+        assert!(parse_spells_us(&f.join("^")).is_empty());
     }
 
     #[test]

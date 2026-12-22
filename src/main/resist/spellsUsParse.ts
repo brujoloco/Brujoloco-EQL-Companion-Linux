@@ -289,6 +289,67 @@ function prefer(existing: { info: SpellResistInfo; playable: boolean }, playable
 }
 
 /**
+ * THE AUGUST 2026 LAYOUT: 173 fields, the width the field map above was measured on.
+ */
+const LAYOUT_2026_08 = F_SLOTS + 1
+/**
+ * THE NOVEMBER 2026 LAYOUT: 174 fields. The client patched on 2026-11-08 inserted ONE column
+ * between 53 and 77, so resist adjust moved 78 -> 79, aemaxtargets 143 -> 144 and the effect slots
+ * 172 -> 173, while 0..52 (id, name, cast, recast, duration, mana, resist type, target type and the
+ * sixteen class levels) did not move. Dropping field 77 puts every field this parser reads back
+ * where the map says, on either width.
+ */
+const LAYOUT_2026_11 = F_SLOTS + 2
+const INSERTED_BEFORE = 77
+/**
+ * THE LATE-NOVEMBER 2026 LAYOUT: 190 fields. The 174-field row with SIXTEEN more columns inserted
+ * just before the effect slots, which stay the LAST field. Of the new columns 173..188 only
+ * 173..176 and 181..183 are ever non-zero, and none of them is a field this parser reads.
+ */
+const LAYOUT_2026_11B = LAYOUT_2026_11 + 16
+/**
+ * THE DECEMBER 2026 LAYOUT (Rulers of Kunark): 191 fields. The client patched on 2026-12-01 writes
+ * the 190-field row with one more unread column (raw 189) before the effect slots, which stay the
+ * last field (raw 190).
+ *
+ * MEASURED ON THE OWNER'S OWN INSTALL (2026-12-22, Linux/Wine, post-Kunark): all 74,028 rows are
+ * 191 wide — `awk -F'^' '{print NF}' | sort | uniq -c` reports one width and no other. Summon
+ * Corpse's slots `1|91|60|0|100|0` are the LAST field and raw 172 reads `0`, which is what this
+ * build read as the whole effect list before this change: every spell in the game parsed with no
+ * effect slots at all, silently, because the old `f.length < F_SLOTS` filter lets a wider row
+ * through and then reads the map's offsets straight.
+ */
+const LAYOUT_2026_12 = LAYOUT_2026_11B + 1
+
+/**
+ * Every row width `realign` accepts. ONLY MEASURED LAYOUTS: 172 is not one — no client has ever
+ * written it, it is exactly what a patch that DROPS a column would write, and reading it would put
+ * every field after the drop one off with no slots at all. A width belongs here once a real file
+ * has been measured at it, and an unmeasured width is skipped rather than read at moved offsets.
+ *
+ * The engine's own reader (engine/crates/fold/src/spells_us/layout.rs `realign`) accepts exactly
+ * these, pinned by `tests/spellsUsLayoutParity.test.mts`.
+ */
+export const KNOWN_ROW_LENGTHS: ReadonlySet<number> = new Set([LAYOUT_2026_08, LAYOUT_2026_11, LAYOUT_2026_11B, LAYOUT_2026_12])
+
+/**
+ * The widths whose effect slots are the LAST field, after an unread tail. The rule is the same for
+ * each (keep 0..172 of the 174-field row, then the last field), so a patch that grows the tail
+ * again costs one measured width here and never a new offset.
+ */
+const TAIL_LAYOUTS: ReadonlySet<number> = new Set([LAYOUT_2026_11B, LAYOUT_2026_12])
+
+/** A row at a measured width, mapped back onto the field map; `null` for any other width. */
+export function realign(f: string[]): string[] | null {
+  if (f.length === LAYOUT_2026_08) return f
+  if (f.length === LAYOUT_2026_11) return [...f.slice(0, INSERTED_BEFORE), ...f.slice(INSERTED_BEFORE + 1)]
+  if (TAIL_LAYOUTS.has(f.length)) {
+    return [...f.slice(0, INSERTED_BEFORE), ...f.slice(INSERTED_BEFORE + 1, F_SLOTS + 1), f[f.length - 1]]
+  }
+  return null
+}
+
+/**
  * Parse the whole file. ~74k rows; measured around 350 ms on the owner's machine, which is
  * exactly why the caller runs it on a worker thread (JOS-371: no synchronous multi-MB work on the
  * thread that tails the log).
@@ -298,8 +359,8 @@ export function parseSpellsUs(text: string): SpellResistTable {
   const seen = new Map<string, { info: SpellResistInfo; playable: boolean }>()
   for (const line of text.split('\n')) {
     if (!line) continue
-    const f = line.split('^')
-    if (f.length < F_SLOTS) continue
+    const f = realign(line.split('^'))
+    if (!f) continue
     const name = f[F_NAME]
     if (!name || !Number.isFinite(Number(f[F_ID]))) continue
     const key = spellCanonKey(name)
