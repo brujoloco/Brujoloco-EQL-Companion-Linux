@@ -21,11 +21,10 @@
 import { app } from 'electron'
 import { readFileSync, statSync, writeFileSync, renameSync, mkdirSync } from 'node:fs'
 import { join } from 'node:path'
-import { Worker } from 'node:worker_threads'
 import { effectiveEqRoot } from '../log/config'
 import { logError } from '../errorLog'
+import { runResistWorker } from './spellsUsMeta'
 import type { SpellResistTable } from '../../shared/resistTypes'
-import type { ResistTableWorkerReply } from '../resistTableWorker'
 
 /**
  * Bump to invalidate every cached table in the field (a parser change, not a game patch).
@@ -104,35 +103,9 @@ function writeCache(stamp: { size: number; mtimeMs: number }, table: SpellResist
   }
 }
 
-function parseOnWorker(path: string): Promise<SpellResistTable | null> {
-  return new Promise((resolve) => {
-    let worker: Worker
-    try {
-      worker = new Worker(join(__dirname, 'resistTableWorker.js'), { workerData: { path } })
-    } catch (err) {
-      logError('main:resistTable', { message: 'resist table worker failed to start', err })
-      resolve(null)
-      return
-    }
-    let settled = false
-    const finish = (table: SpellResistTable | null): void => {
-      if (settled) return
-      settled = true
-      resolve(table)
-      void worker.terminate()
-    }
-    worker.on('message', (reply: ResistTableWorkerReply) => {
-      if (!reply.ok) logError('main:resistTable', { message: reply.error ?? 'parse failed' })
-      finish(reply.table ?? null)
-    })
-    worker.on('error', (err) => {
-      logError('main:resistTable', { message: 'resist table worker error', err })
-      finish(null)
-    })
-    worker.on('exit', () => {
-      finish(null)
-    })
-  })
+async function parseOnWorker(path: string): Promise<SpellResistTable | null> {
+  const reply = await runResistWorker({ path })
+  return reply?.table ?? null
 }
 
 /**
