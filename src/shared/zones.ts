@@ -360,9 +360,23 @@ export const ZONES: readonly ZoneEntry[] = [
   // links across these rows) even though EQ Legends has not opened it: exactly why the field
   // exists.
   { short: 'burningwood', name: 'The Burning Wood', aliases: ['Burning Woods'], era: 'kunark' }, // in default set
-  { short: 'cabeast', name: 'Cabilis East', aliases: ['East Cabilis'], era: 'kunark' }, // in default set
-  { short: 'cabwest', name: 'Cabilis West', aliases: ['West Cabilis'], era: 'kunark' }, // in default set
+  // RULERS OF KUNARK (client patch 2026-12-01) UNIFIED CABILIS: ZoneNames `106^Cabilis` on the
+  // `cabeast` stem, and the patched maps of Field of Bone, Swamp of No Hope, Warsliks Woods and
+  // Timorous Deep all label `to_Cabilis`. So both old halves' names are aliases of the one city: a
+  // log line or a wiki row saying either half means Cabilis. `82^Cabilis West` is still in
+  // ZoneNames and its old map still ships, but no patched map leads there, so the `cabwest` row is
+  // gone rather than kept as a place the app would still send someone.
+  {
+    short: 'cabeast',
+    name: 'Cabilis',
+    aliases: ['Cabilis East', 'East Cabilis', 'Cabilis West', 'West Cabilis'],
+    era: 'kunark'
+  }, // in default set
   { short: 'chardok', name: 'Chardok', era: 'kunark' },
+  // ALSO LISTED by that patch, `277^Chardok: The Halls of Betrayal`, but with the switched-off
+  // flags of the closed Velious zones. No era claim: it is not one of the April 2000 Kunark zones.
+  // The short alias is how players say it.
+  { short: 'chardokb', name: 'Chardok: The Halls of Betrayal', aliases: ['Halls of Betrayal'] },
   { short: 'charasis', name: 'Howling Stones', era: 'kunark' },
   { short: 'citymist', name: 'City of Mist', era: 'kunark' },
   // Catalog says `Crypt of Dalnir` (26 rows) and a bare `Dalnir` (3 rows, the Diseased Wolf line);
@@ -372,7 +386,14 @@ export const ZONES: readonly ZoneEntry[] = [
   { short: 'droga', name: 'Temple of Droga', era: 'kunark' },
   { short: 'emeraldjungle', name: 'The Emerald Jungle', era: 'kunark' }, // in default set
   { short: 'fieldofbone', name: 'The Field of Bone', era: 'kunark' }, // in default set
-  { short: 'firiona', name: 'Firiona Vie', era: 'kunark' }, // in default set
+  // RENAMED by the 2026-12-01 client patch: ZoneNames `84^Tomar's Terrorfields`, and the patched
+  // Swamp of No Hope and Dreadlands maps label `to_Tomar's_Terrorfields`. The old name stays an
+  // alias: the wiki, older logs and the Lake of Ill Omen's map still say Firiona Vie, and both log
+  // names are the one zone.
+  { short: 'firiona', name: "Tomar's Terrorfields", aliases: ['Firiona Vie'], era: 'kunark' }, // in default set
+  // NEW in the 2026-12-01 client patch: `109^Veksar` with the open flags every Kunark zone carries,
+  // and a game map whose one line is `to_The_Lake_of_Ill_Omen` — its only way in.
+  { short: 'veksar', name: 'Veksar', era: 'kunark' },
   { short: 'frontiermtns', name: 'Frontier Mountains', era: 'kunark' },
   { short: 'kaesora', name: 'Kaesora', era: 'kunark' },
   { short: 'karnor', name: "Karnor's Castle", era: 'kunark' },
