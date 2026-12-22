@@ -86,8 +86,12 @@
 // dps and hps UNDERSTATE slightly (the real cast is faster), and the per-mana ratios UNDERSTATE
 // (the real mana is lower).
 
-/** The highest mote upgrade level a spell line is known to reach. Ten, like the item engine's tiers. */
-export const SPELL_MAX_RANK = 10
+/** The highest mote upgrade level a spell line is known to reach. Eleven since Rulers of Kunark
+ *  (2026-12-08 added +11; the step past +10 needs an item from the Kunark raids). Ten before.
+ *  The rank rule below is LINEAR (a flat percent of base per rank, no per-rank table), so +11
+ *  needs no new measured value: it is the same rule one step further (+66% damage, +33% healing).
+ *  That step is an extrapolation until a +11 cast is in a log to check it against. */
+export const SPELL_MAX_RANK = 11
 
 /**
  * Percent of the base amount ONE rank adds to a damage line. Measured, not ported — see the header.
