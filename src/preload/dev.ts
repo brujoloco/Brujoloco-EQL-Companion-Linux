@@ -20,8 +20,17 @@
 import { ipcRenderer } from 'electron'
 import { IPC } from '../shared/ipc'
 import type { DevRestartResult } from '../shared/devRestart'
+import { e2eNowFromEnv } from '../shared/kunarkLaunch'
 
 export const devBridge = {
+  /**
+   * The e2e harness's pinned clock (`EQ_E2E_NOW`), or null. Read ONLY under `EQ_E2E=1`
+   * (shared/kunarkLaunch.ts e2eNowFromEnv); a STATIC read, because the variable is decided before
+   * the process starts, the renderer has no `process` of its own, and an IPC round trip would make
+   * every consumer async for an answer that cannot change. The Level Guide reads it so one spec can
+   * check both sides of Kunark's launch day.
+   */
+  e2eNowMs: e2eNowFromEnv(process.env),
 
   /**
    * Restart the app — DEV BUILDS ONLY.

@@ -11,29 +11,44 @@
 // It speaks exactly once and exits. `latin1` rather than `utf8` because the file is a fixed-width
 // legacy dump with high bytes in a handful of names; latin1 never throws and never replaces a
 // byte, and every field this parser reads is ASCII.
+//
+// TWO JOBS, ONE THREAD ENTRY (EQ Zera bba1e14). `table` is the resist table; `supplement` is the
+// catalog rows the wiki lacks, read from the same file (the Kunark disciplines). A second worker
+// entry would be a build-config change; a job field is not.
 
 import { readFileSync } from 'node:fs'
 import { parentPort, workerData } from 'node:worker_threads'
 import { parseSpellsUs } from './resist/spellsUsParse'
+import { clientSupplementFor } from './resist/clientSpellEntries'
+import type { ClientSupplement } from './data/clientSpellMerge'
 import type { SpellResistTable } from '../shared/resistTypes'
 
 export interface ResistTableWorkerInit {
   path: string
+  /** Absent means `table`, the original and only job before the supplement. */
+  job?: 'table' | 'supplement'
 }
 
 export interface ResistTableWorkerReply {
   ok: boolean
   table?: SpellResistTable
+  /** The `supplement` job's answer: catalog rows the wiki lacks (resist/clientSpellEntries.ts). */
+  supplement?: ClientSupplement
   error?: string
 }
 
 const init = workerData as ResistTableWorkerInit
 const port = parentPort
 
+function run(): ResistTableWorkerReply {
+  const text = readFileSync(init.path, 'latin1')
+  if (init.job === 'supplement') return { ok: true, supplement: clientSupplementFor(text) }
+  return { ok: true, table: parseSpellsUs(text) }
+}
+
 let reply: ResistTableWorkerReply
 try {
-  const table = parseSpellsUs(readFileSync(init.path, 'latin1'))
-  reply = { ok: true, table }
+  reply = run()
 } catch (err) {
   reply = { ok: false, error: err instanceof Error ? err.message : String(err) }
 }
