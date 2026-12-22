@@ -578,8 +578,33 @@ function catalogIndex(): Map<string, ZoneEntry> {
   return m
 }
 
+/** Every spelling the table knows for a zone, whichever authority spelled the input. */
+export function zoneSpellingsFor(name: string | undefined | null): string[] {
+  const key = zoneKey(name)
+  if (key === '') return []
+  const e = catalogIndex().get(key) ?? null
+  return e ? [e.name, ...(e.aliases ?? []), ...(e.mobCatalogNames ?? [])] : []
+}
+
 export function zoneShortNameFromCatalog(name: string | undefined | null): ZoneShort | null {
   const key = zoneKey(name)
   if (key === '') return null
   return catalogIndex().get(key)?.short ?? null
+}
+
+/**
+ * Map stems a patch FOLDED INTO another zone: no table row (their names are the other zone's
+ * aliases), but the old map file still ships and an old stored pick may still name them. Each says
+ * which zone it is now and what to call its leftover map. Read by the Maps tab's labels.
+ */
+export const MERGED_STEMS: Readonly<Record<string, { into: ZoneShort; label: string }>> = {
+  cabwest: { into: 'cabeast', label: 'Cabilis West (old map, part of Cabilis now)' }
+}
+
+/** A Map so a stem like `constructor` can never reach an inherited property. */
+const MERGED = new Map(Object.entries(MERGED_STEMS))
+
+/** The zone a stem is now: itself, or the zone a patch merged it into. */
+export function currentStem(short: string): string {
+  return MERGED.get(short)?.into ?? short
 }
