@@ -20,6 +20,8 @@ export type View =
   // community spots ranked for the trio, beside your own measured pace per zone. Its own tab
   // rather than a Leveling panel: that tab is one scope over your log, this is a planner with
   // inputs of its own (a level and a trio you can change).
+  /** The AA planner: what to spend the next points on, and what it buys. */
+  | 'aa'
   | 'levelguide'
   | 'loot'
   | 'quests'
@@ -100,6 +102,7 @@ export const VIEW_LABELS: Record<View, string> = {
   alerts: 'Alerts',
   leveling: 'Leveling',
   // Two words, as a player says it; the rail draws it uppercase under the icon.
+  aa: 'AA',
   levelguide: 'Level Guide',
   loot: 'Loot',
   quests: 'Quests',
@@ -146,6 +149,7 @@ const KNOWN_VIEWS: View[] = [
   'posky',
   'alerts',
   'leveling',
+  'aa',
   'levelguide',
   'loot',
   'quests',

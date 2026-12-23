@@ -1,6 +1,6 @@
 {
   "$comment": [
-    "GENERATED debt register \u2014 engine factoring ratchet (JOS-523). IT ONLY SHRINKS.",
+    "GENERATED debt register — engine factoring ratchet (JOS-523). IT ONLY SHRINKS.",
     "Every entry is a file or function that breaks a bar TODAY. Fix one and the gate says so;",
     "rerun `npm run check:rust-factoring -- --write` in the SAME commit to record the shrink.",
     "Adding or widening an entry is the integrator call, made by hand. Never by re-running a tool."
@@ -267,7 +267,7 @@
       "file": "crates/fold/src/modules/combo/intervals.rs",
       "metric": "file-lines",
       "name": "",
-      "value": 653
+      "value": 651
     },
     {
       "file": "crates/fold/src/modules/resist/catalog.rs",

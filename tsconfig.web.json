@@ -38,6 +38,7 @@
     "src/preload/perf.ts",
     "src/preload/layoutVault.ts",
     "src/preload/itemBrowseApi.ts",
+    "src/preload/reincarnationApi.ts",
     "src/preload/gameFileHealthApi.ts",
     "src/preload/characterApi.ts",
     // …and `discordApi.ts` (posting a character card to a Discord channel webhook), likewise.

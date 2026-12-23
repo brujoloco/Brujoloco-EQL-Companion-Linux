@@ -57,6 +57,8 @@ import { registerPresenceIpc } from './presence'
 import { registerQuestPinsIpc } from './questPins'
 import { registerCraftIpc } from './craft'
 import { registerItemBrowseIpc } from './itemBrowse'
+// The reincarnation record's merge + hand-count pair (shared/reincarnation.ts).
+import { registerReincarnationIpc } from './reincarnation'
 import { registerReleaseNotesIpc } from './releaseNotes'
 import { registerRosterIpc } from './roster'
 import { registerShareIpc } from './share'
@@ -146,6 +148,7 @@ export function registerIpc(): void {
   registerQuestPinsIpc()
   registerCraftIpc()
   registerItemBrowseIpc()
+  registerReincarnationIpc()
   registerWindowIpc()
   registerOverlayMoveIpc()
   registerToastIpc()

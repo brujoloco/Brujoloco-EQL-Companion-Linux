@@ -42,6 +42,7 @@ import { gameFileHealthBridge } from './gameFileHealthApi'
 import { layoutVaultBridge } from './layoutVault'
 import { craftApi } from './craftApi'
 import { itemBrowseApi } from './itemBrowseApi'
+import { reincarnationApi } from './reincarnationApi'
 import { feedbackApi } from './feedbackApi'
 // The `/outputfile` registry's one IPC shape (JOS-44) — command, why-clause, and the dump's own
 // mtime, per kind. Every surface fed by an export command reads this and nothing else.
@@ -433,6 +434,7 @@ const api = {
   ...craftApi,
   // ---- the Items tab's lookup over every item page (src/preload/itemBrowseApi.ts) ----
   ...itemBrowseApi,
+  ...reincarnationApi,
 
   // ---- character sheet (JOS-45) ----
   /** The armory grid, the gear sum and the carry-all ledger for the active character, from their

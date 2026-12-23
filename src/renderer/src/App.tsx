@@ -28,6 +28,7 @@ import { LIVE_FIGHT, isFightSelection } from '@shared/fightSelection'
 import type { CombatFocus } from './features/combat/combatFocus'
 // The mouse's Back button (JOS-201): the app-level answer, behind whatever drill is on screen.
 import { useBackFallback } from './appBack'
+import { KEY_ONLY_VIEWS } from './keyOnlyViews'
 import PoskyView from './features/posky/PoskyView'
 import LootView from './features/loot/LootView'
 import LevelingView from './features/leveling/LevelingView'
@@ -43,10 +44,6 @@ import { MapsBranch } from './features/maps/MapsView'
 import CombatView from './features/combat/CombatView'
 import OverviewView from './features/overview/OverviewView'
 import AlertsView from './features/alerts/AlertsView'
-import BuffsView from './features/buffs/BuffsView'
-import ItemsView from './features/items/ItemsView'
-import LevelGuideView from './features/levelguide/LevelGuideView'
-import TimersView from './features/timers/TimersView'
 import PreferencesView from './features/preferences/PreferencesView'
 // TWO FACTS THE PREFERENCES SNAPSHOT CANNOT LEARN FROM A CARD: what the X does (JOS-139 — the tray
 // menu carries the same checkbox) and WHICH OVERLAYS ARE OPEN (JOS-408 — the title bar's Overlay
@@ -107,6 +104,7 @@ function PlainView({
    *  there when no Discord channel webhook has been set up yet. */
   onOpenSharingPrefs: () => void
 }): JSX.Element {
+  const KeyOnly = KEY_ONLY_VIEWS[view]
   return (
     <>
       {/* The Loot tab stays MOUNTED across a deep link (no `key` churn on item change) —
@@ -153,18 +151,10 @@ function PlainView({
           every wish name links OUT to that item's Loot drill-down, the same contract the
           Exaltations tab's donor names use, so the drill's Back arrow comes home here. */}
       {view === 'wishlist' && <WishlistView key={viewKey} onOpenLoot={routing.openLoot} />}
-      {/* ITEMS: the general lookup over every item page. It reads committed data, remembers its
-          form in session storage and opens rows in its own dialog, so the remount key is all it
-          needs from the app. */}
-      {view === 'items' && <ItemsView key={viewKey} />}
-      {/* LEVEL GUIDE: reads the character's level, loadout and progression series from the modules
-          and keeps its own inputs in renderer storage, so the remount key is all it needs. */}
-      {view === 'levelguide' && <LevelGuideView key={viewKey} />}
-      {view === 'buffs' && <BuffsView key={viewKey} />}
-      {/* Respawn clocks (JOS-194). Character-scoped like the rest: the remount `key` is the
-          whole contract, since the watch list lives in the store and the clocks are re-derived
-          by the fold the character switch kicks off. */}
-      {view === 'timers' && <TimersView key={viewKey} />}
+      {/* The views whose whole contract is the remount key (keyOnlyViews.ts): Buffs, Timers, the
+          AA planner, Items and the Level Guide. A table rather than a branch each, so this switch
+          does not gain a point of complexity per tab. */}
+      {KeyOnly && <KeyOnly key={viewKey} />}
       {view === 'alerts' && <AlertsView key={viewKey} {...{ onOpenVoicePrefs, onOpenOverlayPrefs }} />}
       {/* CHARACTER (JOS-45, released JOS-327). It sits HERE, below the no-characters gate, and not
           beside the triage branch: unlike triage this tab reads the game log (name, level, loadout)

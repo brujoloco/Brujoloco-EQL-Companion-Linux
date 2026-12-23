@@ -20,6 +20,7 @@ import {
   PreferencesMark,
   QuestsMark,
   ItemsMark,
+  AaMark,
   LevelGuideMark,
   EpicsMark,
   TravelMark,
@@ -174,6 +175,7 @@ const ROWS: NavRow[] = [
   { view: 'bosses', icon: <BossesMark /> },
   { view: 'posky', icon: <PoskyMark /> },
   { view: 'alerts', icon: <AlertsMark /> },
+  { view: 'aa', icon: <AaMark /> },
   { view: 'leveling', icon: <LevelingMark /> },
   // LEVEL GUIDE: where to level next. Directly under Leveling because it is the forward half of
   // the same question - Leveling measures where you have been, this says where to go.
