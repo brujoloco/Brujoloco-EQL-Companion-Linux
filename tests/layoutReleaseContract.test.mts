@@ -11,7 +11,7 @@ const read = (path: string): string => readFileSync(join(ROOT, path), 'utf8')
 test('the release uses the stable package, desktop identity, and update feed', () => {
   const pkg = JSON.parse(read('package.json')) as { name: string; version: string }
   assert.equal(pkg.name, 'eql-companion-brujoloco')
-  assert.equal(pkg.version, '0.2.38')
+  assert.equal(pkg.version, '0.2.39')
   assert.equal(RELEASE_NOTES[0].version, pkg.version)
   const builder = read('electron-builder.yml')
   assert.match(builder, /appId: com\.brujoloco\.eql$/m)

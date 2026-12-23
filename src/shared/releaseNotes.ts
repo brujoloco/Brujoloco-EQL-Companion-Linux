@@ -136,6 +136,29 @@ export interface ReleaseNote {
  */
 export const RELEASE_NOTES: readonly ReleaseNote[] = [
   {
+    version: '0.2.39',
+    date: '2026-12-23',
+    entries: [
+      {
+        kind: 'fixed',
+        text: 'Spells read correctly again. The December client patch widened spells_us.txt and every spell was being parsed with no effects at all, so damage, heals and debuff numbers went missing. All 48,300 spells are back, slots and all. 🪄'
+      },
+      {
+        kind: 'new',
+        text: 'Rulers of Kunark is live in here: Cabilis is one zone, Firiona Vie is Tomar’s Terrorfields, Veksar is on the map, the era is Kunark and spell ranks go to +11.'
+      },
+      {
+        kind: 'new',
+        text: 'The 51 to 60 disciplines show up with their class and level, read from your own spell file rather than waiting on the wiki. 42 of them on this install. ⚔️'
+      },
+      {
+        kind: 'fixed',
+        text: 'The Combat tab no longer spins on "Reading log…" forever. When the engine stalls or dies it now says so, and offers a bug report with the details already filled in.'
+      }
+    ]
+  },
+  // ────────────────────────────────────────────────────────────────────────────
+  {
     version: '0.2.38',
     date: '2026-12-02',
     entries: [
