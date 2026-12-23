@@ -136,6 +136,52 @@ export interface ReleaseNote {
  */
 export const RELEASE_NOTES: readonly ReleaseNote[] = [
   {
+    version: '0.2.40',
+    date: '2026-12-23',
+    entries: [
+      {
+        kind: 'fixed',
+        text: 'Spells read correctly again even if you already opened 0.2.38 or 0.2.39. Those builds cached the mis-parsed December spell file and kept serving it; the cache is now versioned, and a spell file this build does not recognise is refused rather than half-read.'
+      },
+      {
+        kind: 'new',
+        text: 'A notice at launch when the game\u2019s own files changed shape under this build \u2014 your spell file, maps, models or eqclient.ini \u2014 so a patch that moves a layout pauses the features that read it instead of showing wrong numbers.'
+      },
+      {
+        kind: 'new',
+        text: 'Items: look up any of the 11,400 item pages by name, or browse by category, slot, weapon type, class, race and era, and read any of them at the +N tier you are planning for.'
+      },
+      {
+        kind: 'new',
+        text: 'Quests, Epics and Travel: 919 quests with their steps and where each one happens, every class\u2019s epic 1.0, and how to get there \u2014 zone lines, boats and translocators, with any step opening on the map.'
+      },
+      {
+        kind: 'new',
+        text: 'Maps now take you there: a quest or travel step jumps the map to its zone, and your own /loc is drawn live while you walk.'
+      },
+      {
+        kind: 'new',
+        text: 'Level Guide: where to level next for your level, trio and gear tier, with your own measured rate beside the advice and every spot linking the page it came from.'
+      },
+      {
+        kind: 'new',
+        text: 'AAs: what each rank actually does, what it costs, and a planned route to the one you want \u2014 with the lives behind it, since reincarnation is now read off the log instead of looking like a class swap.'
+      },
+      {
+        kind: 'new',
+        text: 'Races: what your achievements dump says you have unlocked, what the next race still needs, and the mobs and quests that raise those factions.'
+      },
+      {
+        kind: 'new',
+        text: 'Patch Notes: the developers\u2019 notes and EQL News, cached and readable offline. The launch check is OFF until you turn it on in Preferences \u2014 this build asks the site for nothing by itself.'
+      },
+      {
+        kind: 'changed',
+        text: 'Item numbers now come from the EQLWiki scaling engine (credited in NOTICE), so a few tier values shift toward what the wiki shows, and Backstab, Range and Accuracy scale with the tier like the rest.'
+      }
+    ]
+  },
+  {
     version: '0.2.39',
     date: '2026-12-23',
     entries: [
