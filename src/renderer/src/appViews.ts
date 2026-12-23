@@ -22,6 +22,8 @@ export type View =
   // inputs of its own (a level and a trio you can change).
   /** The AA planner: what to spend the next points on, and what it buys. */
   /** Which races and classes this character has unlocked, and what the next one needs. */
+  /** The developers' patch notes and EQL News, cached on disk. Reads no game log. */
+  | 'patchnotes'
   | 'races'
   | 'aa'
   | 'levelguide'
@@ -104,6 +106,7 @@ export const VIEW_LABELS: Record<View, string> = {
   alerts: 'Alerts',
   leveling: 'Leveling',
   // Two words, as a player says it; the rail draws it uppercase under the icon.
+  patchnotes: 'Patch Notes',
   races: 'Races',
   aa: 'AA',
   levelguide: 'Level Guide',
@@ -152,6 +155,7 @@ const KNOWN_VIEWS: View[] = [
   'posky',
   'alerts',
   'leveling',
+  'patchnotes',
   'races',
   'aa',
   'levelguide',

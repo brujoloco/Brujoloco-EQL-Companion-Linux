@@ -426,4 +426,13 @@ export interface StoreShape {
    * every field and drops a pairing whose ids are not the shapes this app mints.
    */
   phone?: StoredPhonePrefs
+  /**
+   * EVERQUEST LEGENDS PATCH NOTES (src/main/patchNotes/): whether a launch asks
+   * www.everquestlegends.com for new notes. `{ enabled }`.
+   *
+   * ADDITIVE + OPTIONAL => no schema bump, no migration. Absent reads as OFF in this fork, which
+   * is the state every store written before it existed was in; the notes themselves are a cache
+   * file of their own, not settings.
+   */
+  patchNotes?: { enabled: boolean }
 }

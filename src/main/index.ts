@@ -52,6 +52,7 @@ import { initPresenceEffects, stopPresenceEffects } from './presenceEffects'
 import { initAwayAlerts, stopAwayAlerts } from './awayAlerts'
 // The phone link (docs/plans/phone-link.md). Arms NOTHING unless the switch is already on, and
 // never under EQ_E2E - the origin is dark there, so a headless run cannot open a socket at all.
+import { initPatchNotes } from './patchNotes'
 import { initPhone, stopPhone } from './phone'
 import { provisionDefaultPacks } from './provisionPacks'
 import { removedPackIds } from './storeSoundPacks'
@@ -385,6 +386,11 @@ if (!gotSingleInstanceLock) {
     // …and the phone link, on the same terms: one store read when it is off, which is the default
     // install, and no timer, no socket and no room until somebody switches it on.
     initPhone()
+
+    // …and the EverQuest Legends patch notes. OFF in this fork until the Preferences switch is
+    // turned on: with it off no index is fetched, no article is downloaded and no timer is armed.
+    // The tab draws from its disk cache, so it opens instantly and works offline.
+    initPatchNotes()
 
     // The performance HUD (docs/plans/perf-profiling.md P1). Costs one store read when it is
     // off — which is the default install: with `perfHud.enabled` false no timer is created at

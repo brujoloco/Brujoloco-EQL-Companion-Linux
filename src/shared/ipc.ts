@@ -885,6 +885,21 @@ export const IPC = {
   // Args: (query, opts?). Returns MapSearchHit[].
   mapsSearch: 'maps:search',
 
+  // ---- EverQuest Legends patch notes (src/main/patchNotes; shared/patchNotes.ts) ----
+  // renderer -> main: the whole PatchNotesView (list, unread count, notice, switch state).
+  patchNotesGet: 'patchNotes:get',
+  // renderer -> main: one downloaded article by page name, or null.
+  patchNotesArticle: 'patchNotes:article',
+  // renderer -> main: the "Check now" button. Resolves to the view once the check has finished.
+  patchNotesCheck: 'patchNotes:check',
+  // renderer -> main: mark one note read (a page name) or all of them (null). Returns the view.
+  patchNotesMarkRead: 'patchNotes:markRead',
+  // renderer -> main: the launch-check switch. Returns the view.
+  patchNotesSetEnabled: 'patchNotes:setEnabled',
+  // renderer -> main: the launch notice was seen or closed. Returns the view.
+  patchNotesDismissNotice: 'patchNotes:dismissNotice',
+  // main -> renderer: the view changed (a check progressed, a note was read). Payload: PatchNotesView.
+  onPatchNotes: 'patchNotes:changed',
   // ---- game-file health (src/main/gameFileHealth) ----
   // Did this build recognise the game's own files? A patch that moves a layout pauses the
   // features that read it, and these three channels are how the player is told.

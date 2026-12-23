@@ -39,6 +39,8 @@ import { awayAlertsApi } from './awayAlerts'
 // The quest tracker's read/write pair (EQ Zera), split out for the same file-mass reason.
 import { questsApi } from './questsApi'
 import { gameFileHealthBridge } from './gameFileHealthApi'
+// The EverQuest Legends patch notes (main fetches and caches them) - see ./patchNotesApi.ts.
+import { patchNotesBridge } from './patchNotesApi'
 import { layoutVaultBridge } from './layoutVault'
 import { craftApi } from './craftApi'
 import { itemBrowseApi } from './itemBrowseApi'
@@ -269,6 +271,7 @@ export interface RendererErrorReport {
 const api = {
   ...layoutVaultBridge,
   ...gameFileHealthBridge,
+  ...patchNotesBridge,
   // The performance HUD's five methods (./perf.ts). Spread rather than inlined for file size
   // alone; on `window.eq` they are indistinguishable from every method written out below.
   ...perfBridge,

@@ -117,6 +117,8 @@ import { cursorRingSection } from './CursorRingSetting'
 // file sits at the 400-code-line factoring ceiling, and the section's own file is the honest
 // place for the label, icon and search keywords that name it. See ./PerfSetting.tsx.
 import { perfSection } from './PerfSetting'
+// Same arrangement again: the EverQuest Legends patch notes launch switch. See ./PatchNotesSetting.tsx.
+import { patchNotesSection } from './PatchNotesSetting'
 // Same arrangement, same reason: the two graphics-compatibility switches name their own section
 // beside the card that renders them. See ./GraphicsSetting.tsx.
 import { graphicsSection } from './GraphicsSetting'
@@ -397,6 +399,9 @@ function buildSections({ version, status, onSendFeedback, onWhatsNew }: SectionI
     // Directly under Updates, which is where a person who just read the version number is
     // standing when they wonder what it changed (JOS-73).
     whatsNewSection(),
+    // …and the game's own notes, which are the other thing "what changed" can mean. OFF until
+    // this switch is turned on: this fork makes no launch request nobody asked for.
+    patchNotesSection(),
     perfSection(),
     {
       id: 'feedback',

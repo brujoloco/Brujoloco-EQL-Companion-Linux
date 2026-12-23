@@ -21,6 +21,7 @@ import {
   QuestsMark,
   ItemsMark,
   AaMark,
+  PatchNotesMark,
   RacesMark,
   LevelGuideMark,
   EpicsMark,
@@ -28,6 +29,9 @@ import {
   TimersMark,
   ZoneLootMark
 } from './railIcons'
+// The Patch Notes row's unread count: a component of its own, so a push re-renders the badge and
+// not the rail.
+import { PatchNotesBadge } from '../features/patchnotes/PatchNotesNotice'
 import UpdateChip from './UpdateChip'
 import type { PrefsRouting } from '../appRouting'
 import { GEAR_AREA_VIEWS, VIEW_LABELS, loadGearTab, type View } from '../appViews'
@@ -185,7 +189,10 @@ const ROWS: NavRow[] = [
   { view: 'buffs', icon: <BuffsMark /> },
   // Respawn clocks (JOS-194) sit beside Buffs because both tabs are the same shape of answer —
   // a list of things counting down — and a player checking one is usually checking the other.
-  { view: 'timers', icon: <TimersMark /> }
+  { view: 'timers', icon: <TimersMark /> },
+  // PATCH NOTES: the developers' own notes and EQL News, cached on disk. Last in the rail because
+  // it is the only tab that reads nothing from the game log. The badge is the unread count.
+  { view: 'patchnotes', icon: <PatchNotesMark />, badge: <PatchNotesBadge /> }
 ]
 
 /** Bottom-aligned, outside ROWS — it is not a feature view and never moves. */
