@@ -3,6 +3,7 @@
 import type { ConsiderFaction, LootDisposition, LootSourceKind } from './logEvents'
 import type { ItemStatBlock } from './itemStats'
 import type { MobKnowledge } from './mobTypes'
+import type { Era } from './planner/era'
 // The toast overlay's per-kind knobs live beside its payload in ./toast (this file is at its
 // factoring ceiling); OverlayConfig names the blob, that file owns its shape + normalizer.
 import type { ToastOverlayConfig } from './toast'
@@ -501,43 +502,9 @@ export interface PoskyData {
 // actually lives on the QUEST pages, which this catalog indexes item-first.
 
 /** One quest scraped from an eqlwiki quest page (Category:Quests + quest subcategories). */
-export interface QuestEntry {
-  /** display name (the wiki page title) */
-  name: string
-  /** wiki page title (linkable) */
-  page: string
-  /** "Start Zone" cell */
-  startZone?: string
-  /** "Quest Giver" NPC */
-  giver?: string
-  /** "Minimum Level" (numeric part only) */
-  minLevel?: number
-  /** classes the quest is offered to ("All" when unrestricted) */
-  classes?: string[]
-  /** "Related Zones" cell */
-  relatedZones?: string[]
-  /** "Related NPCs" cell */
-  relatedNpcs?: string[]
-  /** reward items (from the Reward section's item boxes/links) */
-  rewards?: { name: string }[]
-  /** items the quest body references (turn-ins / collectibles), reward items excluded */
-  requiredItems?: string[]
-  /** page carries an experience-reward marker */
-  expReward?: boolean
-  /**
-   * The quest's steps as plain text, one per line, from the wiki's Quick List / Checklist /
-   * Short Walkthrough when the page has one, else its Walkthrough with the NPC dialogue,
-   * faction lines and exp markers stripped (scripts/sources/questPage.ts `extractSteps`).
-   */
-  steps?: string[]
-}
-
-export interface QuestData {
-  scrapedAt: string
-  /** human-readable provenance, e.g. "eqlwiki.com Category:Quests (+ subcategories)" */
-  source: string
-  quests: QuestEntry[]
-}
+// ----- Wiki quest catalog: `QuestEntry` / `QuestData` and the per-step location facts live in
+// ./questTypes.ts (moved out at this barrel's 400-code-line ceiling), re-exported below. -----
+export type * from './questTypes'
 
 // ----- Item knowledge ("what's this lore/quest item for", Task #53) -----
 
@@ -735,6 +702,13 @@ export interface RaidTarget {
   image?: string
   /** home zone / instance */
   zone?: string
+  /**
+   * The expansion this target belongs to, read off its eqlwiki page's `{{X Era}}` banner by
+   * scripts/scrape-bosses.ts (curated only where the page carries none). The roster sections by
+   * it, and a target from an era later than `CURRENT_ERA` never reaches the tab. Absent on rows
+   * written before 2026-12-09, which were all classic.
+   */
+  era?: Era
 }
 
 export interface BossData {

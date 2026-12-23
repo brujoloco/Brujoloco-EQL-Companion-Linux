@@ -143,7 +143,7 @@ test('zoneLootSummary: mobs are DISTINCT pages, drops are rows, seen is a sum', 
 
 const REAL: MobEntry[] = (mobsJson as unknown as { mobs: MobEntry[] }).mobs
 
-test('zoneOptions over the REAL catalog: 186 zones, Cazic Thule folded to one 30-mob option', () => {
+test('zoneOptions over the REAL catalog: 189 zones, Cazic Thule folded to one 30-mob option', () => {
   const opts = zoneOptions(REAL)
   // 185 -> 186 on the 2026-10-07 rescrape, and the one new option is a SPELLING, not a place:
   // `The Lair of the Splitpaw` (one row, Nisch Mal Gnoll), which is `shared/zones.ts`'s own `paw`
@@ -151,7 +151,9 @@ test('zoneOptions over the REAL catalog: 186 zones, Cazic Thule folded to one 30
   // `zoneKey` only, so all three were never going to merge here - `Splitpaw Lair` and `Infected
   // Paw` were already two options before - while `mobsInZone` joins the verified aliases, so any
   // of the three serves the same bestiary. Nothing else in the option list appeared or vanished.
-  assert.equal(opts.length, 186, 'the committed catalog stopped yielding 186 folded zones')
+  // 186 -> 189 on the 2026-11-25 rescrape that came in with the quest locations wave: three real
+  // zones the wiki added, no fold change.
+  assert.equal(opts.length, 189, 'the committed catalog stopped yielding 189 folded zones')
   // The corpus spells it `Cazic Thule` (28 rows) AND `Cazic-Thule` (2); the fold is why this is one
   // option and not two, and 30 is the number the picker states beside it.
   const ct = opts.find((o) => o.zone === 'Cazic Thule')
@@ -162,7 +164,7 @@ test('zoneOptions over the REAL catalog: 186 zones, Cazic Thule folded to one 30
   assert.deepEqual(names, [...names].sort((a, b) => a.localeCompare(b)))
 })
 
-test('zoneLootRows over the REAL catalog: Cazic Thule is 61 drops across 21 mobs', () => {
+test('zoneLootRows over the REAL catalog: Cazic Thule is 63 drops across 22 mobs', () => {
   // 42/15 -> 47/14 on the 2026-10-07 rescrape, all of it the wiki's own edits: `a lizard
   // ritualist` gained five Rubicite drops (1 -> 6), `Cazic Cenobite` and `Tae Ew Templar`/`Diviner`
   // gained Lizard Meat/Tail rows (+4), and `Tae Ew Archon` LEFT the table - its page (rev
@@ -173,7 +175,8 @@ test('zoneLootRows over the REAL catalog: Cazic Thule is 61 drops across 21 mobs
   // warder (+2), a lizard defender (+1), and the `Cazic-Thule`-spelled a dwarven merc / a gnomish
   // mage (+1 each). The group link "Fine Steel Weapons" on the Archon's list is NOT read.
   const rows = zoneLootRows({ zone: 'Cazic Thule', catalog: REAL, seenByItem: NO_SEEN })
-  assert.deepEqual(zoneLootSummary(rows), { mobs: 21, drops: 61, outOfEra: 0, seen: 0, upgrades: 0 })
+  // 61/21 -> 63/22 on the 2026-11-25 rescrape, the wiki's own edits to two lizard pages.
+  assert.deepEqual(zoneLootSummary(rows), { mobs: 22, drops: 63, outOfEra: 0, seen: 0, upgrades: 0 })
   assert.ok(rows.every((r) => r.item.trim() !== ''), 'a drop row carried an empty item name')
   assert.ok(rows.every((r) => r.mobPage !== '' && r.era.key === r.itemKey))
   assert.equal(new Set(rows.map((r) => r.key)).size, rows.length, 'a row key collided')

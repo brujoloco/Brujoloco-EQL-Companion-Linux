@@ -37,6 +37,13 @@ import { ITEM_UPGRADE_BASE, normalizeUpgradeState } from '../src/shared/itemUpgr
 import { ITEM_MAX_TIER } from '../src/shared/itemStats'
 import { EQUIP_SLOTS } from '../src/shared/planner/types'
 import { WEAPON_PICKS } from '../src/shared/planner/weaponType'
+import {
+  DEFAULT_TRAVEL_OPTIONS,
+  EMPTY_TRAVEL_ROUTE,
+  sanitizeTravelOptions,
+  sanitizeTravelRoute
+} from '../src/shared/travel/options'
+import { sanitizeEpicClass } from '../src/shared/epics'
 import { DEFAULT_GEAR_FILTERS, DEFAULT_GEAR_SORT } from '../src/renderer/src/features/gear/gearFilter'
 import { PICKABLE_COLUMNS } from '../src/renderer/src/features/gear/gearColumns'
 import {
@@ -98,7 +105,7 @@ const BROWSE_FALLBACK: BrowseFormMemory = { socket: 'proc', slot: null, trioOnly
 
 test('the restart split is a table, and every key in it is on one of exactly two tiers', () => {
   const keys = Object.keys(AREA_FORM_TIER) as AreaFormKey[]
-  assert.equal(keys.length, 12, 'eleven fields were added by JOS-329 and the Build profile made twelve — update this test when a thirteenth is')
+  assert.equal(keys.length, 15, 'eleven fields were added by JOS-329, the Build profile made twelve, the Travel tab fourteen and the Epics tab fifteen — update this test when a thirteenth is')
   for (const key of keys) {
     const tier = tierOf(key)
     assert.ok(tier === 'restart' || tier === 'session', `${key} is on an unknown tier ${tier}`)
@@ -125,7 +132,8 @@ test('WHAT YOU CHOSE IS RESTART-SCOPED — including the slider, whose old law s
     'eq.gear.sort',
     'eq.gear.classes',
     'eq.gear.upgrade',
-    'eq.planner.filters'
+    'eq.planner.filters',
+    'eq.travel.options'
   ]
   for (const key of chosen) assert.equal(tierOf(key), 'restart', `${key} must survive a restart`)
 })
@@ -175,7 +183,10 @@ const READERS: Reader[] = [
   { key: 'eq.planner.search', read: sanitizeSearch, fallback: '', legal: anyString },
   { key: 'eq.wishlist.search', read: sanitizeSearch, fallback: '', legal: anyString },
   { key: 'eq.character.search', read: sanitizeSearch, fallback: '', legal: anyString },
-  { key: 'eq.build.profile', read: sanitizeBuildProfile, fallback: 'tank' }
+  { key: 'eq.build.profile', read: sanitizeBuildProfile, fallback: 'tank' },
+  { key: 'eq.travel.options', read: sanitizeTravelOptions, fallback: DEFAULT_TRAVEL_OPTIONS },
+  { key: 'eq.travel.route', read: sanitizeTravelRoute, fallback: EMPTY_TRAVEL_ROUTE },
+  { key: 'eq.epics.class', read: sanitizeEpicClass, fallback: null }
 ]
 
 test('every stored key has a reader in this file — a new key cannot be covered by being forgotten', () => {

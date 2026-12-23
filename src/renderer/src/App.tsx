@@ -39,7 +39,7 @@ import GearView from './features/gear/GearView'
 import WishlistView from './features/wishlist/WishlistView'
 import BossView from './features/bosses/BossView'
 import MobsView from './features/mobs/MobsView'
-import MapsView from './features/maps/MapsView'
+import { MapsBranch } from './features/maps/MapsView'
 import CombatView from './features/combat/CombatView'
 import OverviewView from './features/overview/OverviewView'
 import AlertsView from './features/alerts/AlertsView'
@@ -60,6 +60,8 @@ import CharacterView from './features/character/CharacterView'
 import LayoutVaultView from './features/layoutVault/LayoutVaultView'
 import { SpellDrill } from './features/spells/SpellPage'
 import { QuestsBranch } from './features/quests/QuestsView'
+import { EpicsBranch } from './features/epics/EpicsView'
+import { TravelBranch } from './features/travel/TravelView'
 import { ZoneLootBranch } from './features/zoneloot/ZoneLootView'
 import { CraftingBranch } from './features/crafting/CraftingView'
 import { BuildBranch } from './features/build/BuildView'
@@ -119,7 +121,7 @@ function PlainView({
       )}
       {/* Maps remounts per character rebuild like the rest: the zone it auto-opens comes from
           the character module, which re-hydrates under the new character anyway. */}
-      {view === 'maps' && <MapsView key={viewKey} />}
+
       {/* Leveling stays MOUNTED across a deep link like Loot and Mobs: the level a toast asked
           for arrives through the nonce, not through a remount. */}
       {view === 'leveling' && (
@@ -180,13 +182,16 @@ function PlainView({
       <QuestsBranch
         view={view}
         viewKey={viewKey}
-        onOpenLoot={routing.openLoot}
-        anchor={routing.questPage}
-        anchorNonce={routing.questPageNonce}
-        onAnchorApplied={routing.clearQuestPageFocus}
+        routing={routing}
       />
       {/* ZONE LOOT (EQ Zera, ROADMAP §2): the same sibling idiom. Mob names drill into the Mobs
           tab, item names into the Loot drill-down, both through the router. */}
+      {/* MAPS: a sibling branch since it takes a quest location chip's anchor through the router. */}
+      <MapsBranch view={view} viewKey={viewKey} routing={routing} />
+      {/* EPICS (Rulers of Kunark): one class's epic 1.0, on the Quests tab's own progress store. */}
+      <EpicsBranch view={view} viewKey={viewKey} routing={routing} />
+      {/* TRAVEL: zone-to-zone directions; every step opens in Maps through the router. */}
+      <TravelBranch view={view} viewKey={viewKey} onOpenMap={routing.openMap} />
       <ZoneLootBranch view={view} viewKey={viewKey} onOpenLoot={routing.openLoot} onOpenMob={routing.openMob} />
       <BuildBranch view={view} viewKey={viewKey} onOpenLoot={routing.openLoot} onOpenMob={routing.openMob} />
       {/* CRAFTING (EQ Zera, roadmap 2 item 5): the gear area's sixth tab, the same sibling idiom. */}

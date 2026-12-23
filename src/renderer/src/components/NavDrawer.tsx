@@ -19,6 +19,8 @@ import {
   PoskyMark,
   PreferencesMark,
   QuestsMark,
+  EpicsMark,
+  TravelMark,
   TimersMark,
   ZoneLootMark
 } from './railIcons'
@@ -140,6 +142,9 @@ const ROWS: NavRow[] = [
   // history. It follows Loot because that is the join a player comes here to make — "I looted
   // this; what is it for?" — and it is one file plus this row (features/quests/QuestsView.tsx).
   { view: 'quests', icon: <QuestsMark /> },
+  // EPICS (Rulers of Kunark): one class's epic 1.0, the walkthrough on the Quests tab's own
+  // tracker. Directly under Quests because it is a focused face of the same catalog.
+  { view: 'epics', icon: <EpicsMark /> },
   // ZONE LOOT (EQ Zera, ROADMAP §2): pick a zone, see every mob in it and what each drops, with
   // your own counts and per-hour beside the wiki's list. It follows Quests for the reason Loot
   // follows Mobs — it is another face of "what drops it, and did I get one" over the same
@@ -158,6 +163,8 @@ const ROWS: NavRow[] = [
     opens: loadGearTab
   },
   { view: 'maps', icon: <MapsMark /> },
+  // TRAVEL: zone-to-zone directions. Under Maps because every step opens there.
+  { view: 'travel', icon: <TravelMark /> },
   { view: 'layoutVault', icon: <LayoutVaultMark /> },
   { view: 'bosses', icon: <BossesMark /> },
   { view: 'posky', icon: <PoskyMark /> },

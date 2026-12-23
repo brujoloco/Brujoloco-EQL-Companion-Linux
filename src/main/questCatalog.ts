@@ -60,3 +60,8 @@ export function questByPage(page: string): QuestEntry | undefined {
   const idx = pageIndex()
   return idx.exact.get(title) ?? idx.lower.get(title.toLowerCase())
 }
+
+export function questStepsOf(page: string): readonly string[] | undefined {
+  const q = pageIndex().exact.get(page)
+  return q === undefined ? undefined : (q.steps ?? [])
+}

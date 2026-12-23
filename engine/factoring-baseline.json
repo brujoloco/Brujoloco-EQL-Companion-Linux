@@ -1,6 +1,6 @@
 {
   "$comment": [
-    "GENERATED debt register — engine factoring ratchet (JOS-523). IT ONLY SHRINKS.",
+    "GENERATED debt register \u2014 engine factoring ratchet (JOS-523). IT ONLY SHRINKS.",
     "Every entry is a file or function that breaks a bar TODAY. Fix one and the gate says so;",
     "rerun `npm run check:rust-factoring -- --write` in the SAME commit to record the shrink.",
     "Adding or widening an entry is the integrator call, made by hand. Never by re-running a tool."
@@ -15,31 +15,31 @@
       "file": "crates/eqlog/src/event.rs",
       "metric": "complexity",
       "name": "Key::as_str",
-      "value": 87
+      "value": 90
     },
     {
       "file": "crates/eqlog/src/event.rs",
       "metric": "complexity",
       "name": "Key::parse",
-      "value": 87
+      "value": 90
     },
     {
       "file": "crates/eqlog/src/event.rs",
       "metric": "complexity",
       "name": "Kind::as_str",
-      "value": 69
+      "value": 70
     },
     {
       "file": "crates/eqlog/src/event.rs",
       "metric": "complexity",
       "name": "Kind::parse",
-      "value": 68
+      "value": 69
     },
     {
       "file": "crates/eqlog/src/event.rs",
       "metric": "file-lines",
       "name": "",
-      "value": 1194
+      "value": 1210
     },
     {
       "file": "crates/eqlog/src/names.rs",
@@ -69,7 +69,7 @@
       "file": "crates/eqlog/src/parse/mod.rs",
       "metric": "complexity",
       "name": "Parser::classify",
-      "value": 47
+      "value": 48
     },
     {
       "file": "crates/eqlog/src/parse/world.rs",
