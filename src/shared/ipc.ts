@@ -872,6 +872,16 @@ export const IPC = {
   // Args: (query, opts?). Returns MapSearchHit[].
   mapsSearch: 'maps:search',
 
+  // ---- game-file health (src/main/gameFileHealth) ----
+  // Did this build recognise the game's own files? A patch that moves a layout pauses the
+  // features that read it, and these three channels are how the player is told.
+  // renderer -> main: every reader's verdict and the notice, if any. Returns GameFileHealthView.
+  gameFileHealthGet: 'gameFileHealth:get',
+  // renderer -> main: the notice was closed. Args: (dismissKeys). Returns GameFileHealthView.
+  gameFileHealthDismiss: 'gameFileHealth:dismiss',
+  // main -> renderer: the launch's check finished, or a dismissal changed the notice.
+  onGameFileHealth: 'gameFileHealth:changed',
+
   // ---- settings / alert sharing ("profiles" — src/shared/profiles.ts) ----
   // Every call carries the renderer's whitelisted localStorage prefs (UI_PREF_SPECS): main
   // owns the electron-store half of a bundle, the renderer owns the localStorage half.

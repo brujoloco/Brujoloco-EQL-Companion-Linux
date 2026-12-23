@@ -38,6 +38,7 @@ import { isGearAreaView, type View } from '../appViews'
 // is the form vite folds at transform time — see lib/renderMeter.tsx's header for the measurement.
 import { RenderProfiler } from '../lib/renderMeter'
 import { BugReportContext } from '../lib/bugReport'
+import { GameFileNotice } from '../features/gamefiles/GameFileNotice'
 
 export default function MainColumn({
   view,
@@ -57,6 +58,10 @@ export default function MainColumn({
       sx={{ flexGrow: 1, minWidth: 0, overflow: 'hidden', display: 'flex', flexDirection: 'column' }}
     >
       <EngineLaunchBanner onReport={onReport} />
+      {/* A game patch changed a file this build cannot read (src/main/gameFileHealth). A portalled
+          Snackbar, so it takes no layout here; it lives in the column rather than in App because
+          App is at its factoring ceiling and the notice is a statement about the content area. */}
+      <GameFileNotice />
       {isGearAreaView(view) && <GearAreaTabs view={view} onSelect={onSelect} />}
       <Box data-testid="app-content" sx={{ flexGrow: 1, overflow: 'auto', p: 2 }}>
         {/* THE VIEWCONTENT SEAM (JOS-513). `children` IS `App`'s `ViewContent`, so this is that

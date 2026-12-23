@@ -46,6 +46,7 @@ import { registerDevIpc } from './dev'
 import { registerFeedbackIpc } from './feedback'
 import { registerGraphicsIpc } from './graphics'
 import { registerKnowledgeIpc } from './knowledge'
+import { registerGameFileHealthIpc } from './gameFileHealth'
 import { registerMapsIpc } from './maps'
 import { registerOutputsIpc } from './outputs'
 import { registerPerfIpc } from './perf'
@@ -139,6 +140,7 @@ export function registerIpc(): void {
   registerKnowledgeIpc()
   registerPlannerIpc()
   registerMapsIpc()
+  registerGameFileHealthIpc()
   registerPresenceIpc()
   registerQuestPinsIpc()
   registerCraftIpc()

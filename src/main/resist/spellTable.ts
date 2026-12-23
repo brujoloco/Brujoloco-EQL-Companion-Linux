@@ -23,7 +23,11 @@ import { readFileSync, statSync, writeFileSync, renameSync, mkdirSync } from 'no
 import { join } from 'node:path'
 import { effectiveEqRoot } from '../log/config'
 import { logError } from '../errorLog'
-import { runResistWorker } from './spellsUsMeta'
+import { readError, spellsUsHealth } from '../../shared/gameFileDetect'
+import { fileVersion, type GameFileReport } from '../../shared/gameFileHealth'
+import { KNOWN_ROW_LENGTHS } from './spellsUsParse'
+import { readSpellsUsMeta, runResistWorker, writeSpellsUsMeta, type SpellsUsMeasured, type Stamp } from './spellsUsMeta'
+import { spellsUsMetaKey } from './spellsUsSemantics'
 import type { SpellResistTable } from '../../shared/resistTypes'
 
 /**
@@ -50,14 +54,39 @@ import type { SpellResistTable } from '../../shared/resistTypes'
  *      `Ethereal Cleansing`, so the client curve that fixes his 40-instead-of-400 heal-over-time
  *      would simply not be there to read. Bumped in the SAME commit as the parser change, which is
  *      the whole lesson of 4.
+ *   6  2026-12-23 - the bump the 191-field Kunark layout fix should have made. It did not, so an
+ *      install that read the 2026-12-01 file with the OLD parser cached a table of 48,296 spells
+ *      with no effect slots and no resist adjustment, under a file stamp that never changes again,
+ *      and the fixed build read that same cache and served the same wrong numbers. Measured on the
+ *      owner's install: every entry slotless, `tashani` resistAdj 0 where the file says -10. A
+ *      table from a layout this build does not recognise is no longer cached or served at all (see
+ *      `load` and `refusal`), so a silent wrong answer cannot recur; this bump is what reaches the
+ *      installs that already have one.
  */
-export const SPELL_RESIST_CACHE_VERSION = 5
+export const SPELL_RESIST_CACHE_VERSION = 6
 
+/**
+ * Which parser a layout sidecar was measured by: the cache version, the widths it reads and the
+ * semantic checks' version. A build that parses differently never trusts an old measurement.
+ */
+const META_KEY = spellsUsMetaKey(SPELL_RESIST_CACHE_VERSION, KNOWN_ROW_LENGTHS)
+
+/**
+ * The table cache carries the measurements too, under the same parser key as the sidecar: if the
+ * sidecar cannot be written, a launch still finds both here and does not re-parse 38 MB every time.
+ */
 interface CacheFile {
   version: number
+  key?: string
   size: number
   mtimeMs: number
   table: SpellResistTable
+  measured?: SpellsUsMeasured
+}
+
+interface Parsed {
+  table: SpellResistTable
+  measured?: SpellsUsMeasured
 }
 
 /** The client file, as it sits in the install this app resolved. */
@@ -69,7 +98,7 @@ function cachePath(): string {
   return join(app.getPath('userData'), 'spell-resist-cache.json')
 }
 
-function sourceStamp(path: string): { size: number; mtimeMs: number } | null {
+function sourceStamp(path: string): Stamp | null {
   try {
     const st = statSync(path)
     return { size: st.size, mtimeMs: Math.round(st.mtimeMs) }
@@ -78,21 +107,23 @@ function sourceStamp(path: string): { size: number; mtimeMs: number } | null {
   }
 }
 
-function readCache(stamp: { size: number; mtimeMs: number }): SpellResistTable | null {
+function readCache(stamp: Stamp): Parsed | null {
   try {
     const file = JSON.parse(readFileSync(cachePath(), 'utf8')) as CacheFile
     if (file.version !== SPELL_RESIST_CACHE_VERSION) return null
     if (file.size !== stamp.size || file.mtimeMs !== stamp.mtimeMs) return null
-    return file.table
+    // A cache from a build that measured differently (or not at all) is re-parsed once.
+    if (file.key !== META_KEY || !file.measured) return null
+    return { table: file.table, measured: file.measured }
   } catch {
     return null
   }
 }
 
-function writeCache(stamp: { size: number; mtimeMs: number }, table: SpellResistTable): void {
+function writeCache(stamp: Stamp, parsed: Parsed): void {
   const path = cachePath()
   const tmp = `${path}.tmp`
-  const file: CacheFile = { version: SPELL_RESIST_CACHE_VERSION, ...stamp, table }
+  const file: CacheFile = { version: SPELL_RESIST_CACHE_VERSION, key: META_KEY, ...stamp, ...parsed }
   try {
     mkdirSync(app.getPath('userData'), { recursive: true })
     writeFileSync(tmp, JSON.stringify(file), 'utf8')
@@ -103,9 +134,12 @@ function writeCache(stamp: { size: number; mtimeMs: number }, table: SpellResist
   }
 }
 
-async function parseOnWorker(path: string): Promise<SpellResistTable | null> {
-  const reply = await runResistWorker({ path })
-  return reply?.table ?? null
+async function parseOnWorker(path: string): Promise<Parsed | null> {
+  const reply = await runResistWorker({ path, job: 'table' })
+  if (!reply?.table) return null
+  const entries = Object.keys(reply.table).length
+  const measured = reply.layout && reply.semantics ? { layout: reply.layout, semantics: reply.semantics, entries } : undefined
+  return measured ? { table: reply.table, measured } : { table: reply.table }
 }
 
 /**
@@ -119,21 +153,36 @@ async function parseOnWorker(path: string): Promise<SpellResistTable | null> {
  *   'unloadable' — the file is there and the parse did not produce a table (a worker that failed
  *                  to start, a parse error, a cache write that came back malformed). OUR problem,
  *                  and the error log is where it is written down.
+ *   'changed'    — the file is there and this build does not recognise its layout (the game-file
+ *                  health check, shared/gameFileHealth.ts): a patch moved it, and the data is
+ *                  paused until the app updates. Says what the notice says.
+ *   'pending'    — the file is still being written (no final newline, or fewer rows than the
+ *                  field checks need). Not served, re-tried when the file changes; reads as loading.
  */
-export type SpellTableState = 'loading' | 'ok' | 'missing' | 'unloadable'
+export type SpellTableState = 'loading' | 'ok' | 'missing' | 'unloadable' | 'changed' | 'pending'
 
 let pending: Promise<SpellResistTable | null> | null = null
 let loaded: SpellResistTable | null = null
 let sourceMtime: number | null = null
 let state: SpellTableState = 'loading'
 
+/** The stamp the last load saw, so a failed load can be retried once the file changes. */
+let loadedStampKey = ''
+
+const stampKey = (s: Stamp | null): string => (s ? `${String(s.size)}-${String(s.mtimeMs)}` : 'none')
+
 /**
  * The table, loaded at most once per app run. Null means the client file is unreadable — a
  * SUPPORTED state (see the header), never an error the caller has to handle.
+ *
+ * ONE EXCEPTION TO "ONCE": a load that found nothing usable (no file, or an empty or half-written
+ * one while a patch was copying it in) is retried when the file's size or mtime has moved since.
+ * A good table is never re-read; a patch over a good table still waits for the next launch.
  */
 export function spellTable(): Promise<SpellResistTable | null> {
   const existing = pending
-  if (existing) return existing
+  const failed = state === 'missing' || state === 'unloadable' || state === 'changed' || state === 'pending'
+  if (existing && !(failed && stampKey(sourceStamp(spellsUsPath())) !== loadedStampKey)) return existing
   const created = load()
   pending = created
   return created
@@ -147,19 +196,65 @@ async function load(): Promise<SpellResistTable | null> {
     return null
   }
   sourceMtime = stamp.mtimeMs
+  loadedStampKey = stampKey(stamp)
+  // The cache carries this build's measurements; a cache from another parser is re-parsed once, and
+  // that one worker pass produces the table and the measurements together.
   const cached = readCache(stamp)
-  if (cached) {
-    loaded = cached
-    state = 'ok'
-    return cached
+  const parsed = cached ?? (await parseOnWorker(path))
+  if (parsed?.measured) {
+    measuredNow = { key: stampKey(stamp), measured: parsed.measured }
+    if (!readSpellsUsMeta(stamp, META_KEY)) writeSpellsUsMeta(stamp, META_KEY, parsed.measured)
   }
-  const parsed = await parseOnWorker(path)
-  if (parsed) {
-    loaded = parsed
-    writeCache(stamp, parsed)
+  // ONLY A TABLE FROM A FILE THIS BUILD RECOGNISES IS SERVED, AND ONLY THAT ONE IS CACHED. A file a
+  // patch moved ('changed': a full table read at moved offsets is wrong numbers with a straight
+  // face) and a file still being written ('pending') both serve nothing, which is what makes the
+  // game-file notice's "paused" true; neither is cached, and both are re-tried when the file changes.
+  const refused = refusal(parsed, stamp)
+  if (refused !== null || !parsed) {
+    state = refused ?? 'unloadable'
+    return null
   }
-  state = parsed ? 'ok' : 'unloadable'
-  return parsed
+  loaded = parsed.table
+  if (!cached) writeCache(stamp, parsed)
+  state = 'ok'
+  return parsed.table
+}
+
+/** Why a parse is not served, or null when it is: the layout verdict first, then an empty table. */
+function refusal(parsed: Parsed | null, stamp: Stamp): SpellTableState | null {
+  const version = fileVersion(stamp.size, stamp.mtimeMs)
+  const verdict = parsed?.measured ? spellsUsHealth({ ...parsed.measured, version }, KNOWN_ROW_LENGTHS).status : 'ok'
+  if (verdict === 'pending') return 'pending'
+  if (verdict === 'unrecognised') return 'changed'
+  return !parsed || Object.keys(parsed.table).length === 0 ? 'unloadable' : null
+}
+
+/** This run's measurements, for the health check when the sidecar could not be written. */
+let measuredNow: { key: string; measured: SpellsUsMeasured } | null = null
+
+/**
+ * The game-file health verdict on `spells_us.txt` (shared/gameFileHealth.ts). Usually WITHOUT
+ * loading the table: the measurements come from the small sidecar the last parse wrote
+ * (./spellsUsMeta.ts). Only when this build has no sidecar for this file version (the first launch
+ * after a patch, or after a parser change) does it ask for the table itself, so ONE worker pass
+ * produces the table and the measurements and nothing reads and splits the 38 MB file twice. An
+ * empty file is `pending` (a patcher mid-copy), never a verdict.
+ */
+export async function spellsUsHealthNow(): Promise<GameFileReport> {
+  if (pending) await pending
+  const path = spellsUsPath()
+  const stamp = sourceStamp(path)
+  if (!stamp) return { id: 'spellsUs', status: 'missing', signature: 'none', facts: {}, version: '' }
+  const version = fileVersion(stamp.size, stamp.mtimeMs)
+  if (stamp.size === 0) return { id: 'spellsUs', status: 'pending', signature: 'empty', facts: {}, version }
+  let measured = readSpellsUsMeta(stamp, META_KEY)
+  if (!measured) {
+    await spellTable()
+    const mine = measuredNow?.key === stampKey(stamp) ? measuredNow.measured : null
+    measured = readSpellsUsMeta(stamp, META_KEY) ?? mine
+  }
+  if (!measured) return readError('spellsUs', 'unloadable', version)
+  return spellsUsHealth({ ...measured, version }, KNOWN_ROW_LENGTHS)
 }
 
 /** Where the table stands right now, and the path it was looked for at. See `SpellTableState`. */

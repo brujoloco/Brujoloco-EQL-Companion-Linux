@@ -19,7 +19,10 @@
 import { readFileSync } from 'node:fs'
 import { parentPort, workerData } from 'node:worker_threads'
 import { parseSpellsUs } from './resist/spellsUsParse'
+import { spellsUsSemantics } from './resist/spellsUsSemantics'
 import { clientSupplementFor } from './resist/clientSpellEntries'
+import { caretLayout } from '../shared/gameFileDetect'
+import type { RowLayout, SpellsUsSemantics } from '../shared/gameFileDetect'
 import type { ClientSupplement } from './data/clientSpellMerge'
 import type { SpellResistTable } from '../shared/resistTypes'
 
@@ -34,6 +37,10 @@ export interface ResistTableWorkerReply {
   table?: SpellResistTable
   /** The `supplement` job's answer: catalog rows the wiki lacks (resist/clientSpellEntries.ts). */
   supplement?: ClientSupplement
+  /** The file's row widths, measured on the same text, for the game-file health check. */
+  layout?: RowLayout
+  /** Whether the fields the parser reads look like themselves (resist/spellsUsSemantics.ts). */
+  semantics?: SpellsUsSemantics
   error?: string
 }
 
@@ -43,7 +50,8 @@ const port = parentPort
 function run(): ResistTableWorkerReply {
   const text = readFileSync(init.path, 'latin1')
   if (init.job === 'supplement') return { ok: true, supplement: clientSupplementFor(text) }
-  return { ok: true, table: parseSpellsUs(text) }
+  // The health check rides this pass rather than reading and splitting the 38 MB file a second time.
+  return { ok: true, table: parseSpellsUs(text), layout: caretLayout(text), semantics: spellsUsSemantics(text) }
 }
 
 let reply: ResistTableWorkerReply
