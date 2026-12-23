@@ -116,6 +116,10 @@ export const AREA_FORM_TIER = {
   'eq.build.profile': 'restart',
   // ---- the Character tab ----
   'eq.character.search': 'session',
+  // ---- the Items tab (a lookup, not a shopping form: both halves are session-scoped) ----
+  'eq.items.search': 'session',
+  /** the six dropdowns, `shared/itemBrowse.ts sanitizeItemFilters` */
+  'eq.items.filters': 'session',
   // ---- the Travel tab ----
   /** avoid boats/zones and the self-travel switches, `shared/travel/options.ts sanitizeTravelOptions` - chosen, so restart */
   'eq.travel.options': 'restart',

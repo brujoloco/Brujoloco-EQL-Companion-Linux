@@ -19,6 +19,7 @@ import {
   PoskyMark,
   PreferencesMark,
   QuestsMark,
+  ItemsMark,
   EpicsMark,
   TravelMark,
   TimersMark,
@@ -141,6 +142,9 @@ const ROWS: NavRow[] = [
   // QUESTS (EQ Zera, 2026-09-06): the scraped quest catalog with its steps, joined to the loot
   // history. It follows Loot because that is the join a player comes here to make — "I looted
   // this; what is it for?" — and it is one file plus this row (features/quests/QuestsView.tsx).
+  // ITEMS: look up any item by name, or browse by category, slot, weapon type, class, race and
+  // era. Beside Quests because every row opens the same item window the loot rows do.
+  { view: 'items', icon: <ItemsMark /> },
   { view: 'quests', icon: <QuestsMark /> },
   // EPICS (Rulers of Kunark): one class's epic 1.0, the walkthrough on the Quests tab's own
   // tracker. Directly under Quests because it is a focused face of the same catalog.

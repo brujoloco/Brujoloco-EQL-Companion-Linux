@@ -19,8 +19,12 @@ import type { ResistPrefs } from '../shared/resistPrefs'
 import type { LevelUnlockData } from '../shared/levelUnlocks'
 // The rich spell card's record (JOS-293) — one definition for main's join, this bridge and the card.
 import type { SpellDetail } from '../shared/spellDetail'
+import type { ClientSpellEffects } from '../shared/clientSpellEffects'
 
 export const knowledgeBridge = {
+  /** An item effect decoded from the player's own spells_us.txt, or null (main/resist/clientSpellRows.ts). */
+  clientSpellEffects: (name: string): Promise<ClientSpellEffects | null> =>
+    ipcRenderer.invoke(IPC.spellsClientEffects, name),
   /** Suggested-alerts wizard (Task #38): the searchable spell catalog + live usage. */
   getSpellCatalog: (): Promise<SpellCatalog> => ipcRenderer.invoke(IPC.spellsCatalog),
   /**

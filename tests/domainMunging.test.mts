@@ -45,7 +45,9 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
  * IT MAY ONLY GO DOWN. This is not a budget for new debt; it is a record of what the boundary cost
  * on the day it was drawn, and the whole point of drawing it.
  */
-const EXEMPTIONS_WHEN_THE_LAW_LANDED = 83
+// 83 -> 81 with the Items tab's wave (2026-12-23): `lib/ItemWindow.tsx` came over from upstream
+// with its stat rows already split into `physicalRows`/`combatRows`, which needed two fewer.
+const EXEMPTIONS_WHEN_THE_LAW_LANDED = 81
 
 /** Every `.ts`/`.tsx` file under the renderer. */
 function rendererFiles(): string[] {

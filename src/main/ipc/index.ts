@@ -56,6 +56,7 @@ import { registerPresenceIpc } from './presence'
 // planner's three, in a leaf of its own for the reason every other leaf in this folder is one.
 import { registerQuestPinsIpc } from './questPins'
 import { registerCraftIpc } from './craft'
+import { registerItemBrowseIpc } from './itemBrowse'
 import { registerReleaseNotesIpc } from './releaseNotes'
 import { registerRosterIpc } from './roster'
 import { registerShareIpc } from './share'
@@ -144,6 +145,7 @@ export function registerIpc(): void {
   registerPresenceIpc()
   registerQuestPinsIpc()
   registerCraftIpc()
+  registerItemBrowseIpc()
   registerWindowIpc()
   registerOverlayMoveIpc()
   registerToastIpc()

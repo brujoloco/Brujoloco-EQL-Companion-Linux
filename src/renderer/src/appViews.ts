@@ -18,6 +18,10 @@ export type View =
   | 'leveling'
   | 'loot'
   | 'quests'
+  // THE ITEMS TAB: a general lookup over every item page — name search plus category, slot, weapon
+  // type, class, race and era dropdowns. Gear covers the equippable subset for comparison; this
+  // covers everything (bags, food, quest and tradeskill items too).
+  | 'items'
   // THE EPICS TAB (Rulers of Kunark): one class's epic 1.0 at a time - the weapon, where it starts,
   // the walkthrough as a checklist sharing the Quests tab's tracker, and links to the guides.
   // Beside Quests because it is a focused face of the same catalog and the same progress store.
@@ -92,6 +96,7 @@ export const VIEW_LABELS: Record<View, string> = {
   leveling: 'Leveling',
   loot: 'Loot',
   quests: 'Quests',
+  items: 'Items',
   epics: 'Epics',
   // Two words, as a player says it. The nav rail sets it uppercase itself.
   zoneloot: 'Zone Loot',
@@ -136,6 +141,7 @@ const KNOWN_VIEWS: View[] = [
   'leveling',
   'loot',
   'quests',
+  'items',
   'epics',
   'zoneloot',
   'build',

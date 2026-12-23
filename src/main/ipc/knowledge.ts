@@ -3,6 +3,7 @@
 // renderer is never left hanging.
 
 import { ipcMain } from 'electron'
+import { clientSpellEffects } from '../resist/clientSpellRows'
 import { IPC } from '../../shared/ipc'
 import { buildLevelUnlocks, isUnlocksRequest } from '../data/levelUnlocks'
 import { buildSpellCatalog } from '../data/spellDb'
@@ -205,4 +206,8 @@ export function registerKnowledgeIpc(): void {
     }
     return { ...base, dropsSeen: box.seen }
   })
+  // The item-effect card's client-file fallback (2026-12-01): see resist/clientSpellRows.ts.
+  ipcMain.handle(IPC.spellsClientEffects, (_e, name: unknown) =>
+    typeof name === 'string' && name.trim() !== '' && name.length <= 200 ? clientSpellEffects(name) : null
+  )
 }

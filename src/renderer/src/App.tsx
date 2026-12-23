@@ -44,6 +44,7 @@ import CombatView from './features/combat/CombatView'
 import OverviewView from './features/overview/OverviewView'
 import AlertsView from './features/alerts/AlertsView'
 import BuffsView from './features/buffs/BuffsView'
+import ItemsView from './features/items/ItemsView'
 import TimersView from './features/timers/TimersView'
 import PreferencesView from './features/preferences/PreferencesView'
 // TWO FACTS THE PREFERENCES SNAPSHOT CANNOT LEARN FROM A CARD: what the X does (JOS-139 — the tray
@@ -65,7 +66,7 @@ import { TravelBranch } from './features/travel/TravelView'
 import { ZoneLootBranch } from './features/zoneloot/ZoneLootView'
 import { CraftingBranch } from './features/crafting/CraftingView'
 import { BuildBranch } from './features/build/BuildView'
-import { SpellLinkProvider } from './lib/spellLink'
+import { AppLinkProvider } from './lib/questLink'
 import { useFeedbackDialog, type FeedbackPrefill } from './features/feedback/useFeedback'
 // (The telemetry notice and view-dwell reporting left with the telemetry client, 0.2.29.)
 // What's new (JOS-73). The teaser strip is the telemetry notice's twin — one quiet line along
@@ -151,6 +152,10 @@ function PlainView({
           every wish name links OUT to that item's Loot drill-down, the same contract the
           Exaltations tab's donor names use, so the drill's Back arrow comes home here. */}
       {view === 'wishlist' && <WishlistView key={viewKey} onOpenLoot={routing.openLoot} />}
+      {/* ITEMS: the general lookup over every item page. It reads committed data, remembers its
+          form in session storage and opens rows in its own dialog, so the remount key is all it
+          needs from the app. */}
+      {view === 'items' && <ItemsView key={viewKey} />}
       {view === 'buffs' && <BuffsView key={viewKey} />}
       {/* Respawn clocks (JOS-194). Character-scoped like the rest: the remount `key` is the
           whole contract, since the watch list lives in the store and the clocks are re-derived
@@ -251,7 +256,7 @@ function ViewContent({
   // triage tab return above it and draw none, and the overlay bundle — a different window, mounting
   // no provider at all — keeps the plain text it has always had.
   return (
-    <SpellLinkProvider open={routing.openSpell}>
+    <AppLinkProvider routing={routing}>
       <PlainView
         view={view}
         viewKey={viewKey}
@@ -310,7 +315,7 @@ function ViewContent({
           onOpenSharingPrefs={onOpenSharingPrefs}
         />
       )}
-    </SpellLinkProvider>
+    </AppLinkProvider>
   )
 }
 

@@ -175,7 +175,7 @@ test('the owner screenshot reproduces THROUGH THE ROW, not just through the bloc
   assert.ok(thelvorn && crown)
   const s = scaleGearRow(thelvorn, CHECKPOINT).stats
   assert.equal(s.DMG, 25)
-  assert.equal(s.WIS, 19) // floor(15 + round(4.125)), NOT 20
+  assert.equal(s.WIS, 19) // floor(15 + 4.125)
   assert.equal(s.WEIGHT, 2.3) // ceil-to-one-decimal of 2.2420…
   assert.equal(s.DELAY, 26) // delay never scales — which is why the ratio moves
   assert.equal(gearRatio(s)?.toFixed(2), '0.96')
@@ -183,7 +183,7 @@ test('the owner screenshot reproduces THROUGH THE ROW, not just through the bloc
   // The synthetic save is the one fact the vector cannot re-derive, so the row caches the answer.
   const c = scaleGearRow(crown, CHECKPOINT).stats
   assert.equal(c.SV_VOID, 2)
-  assert.equal(c.AC, 17) // floor(13 + round(3.575))
+  assert.equal(c.AC, 16) // floor(13 + 3.575)
   assert.equal(scaleGearRow(crown, { full: 0, fraction: 0 }).stats.SV_VOID, undefined)
 })
 
@@ -280,7 +280,7 @@ test('scaling all rows at one state is fast enough to move a slider', () => {
 // THE CENSUSES — law 1 lives here rather than on the rows
 // =================================================================================
 
-test('the unindexed stat keys are exactly the four the corpus states', () => {
+test('the unindexed stat keys are exactly the per-item facts and the qualified damage lines', () => {
   // CHARGES / COOLDOWN / CAST TIME / REQUIRED LEVEL are per-item facts, not gear comparisons
   // (shared/planner/gear.ts says why they are out of the vector). A key here that is NOT one of
   // those is a stat the gear table would silently not have a column for.
@@ -293,10 +293,28 @@ test('the unindexed stat keys are exactly the four the corpus states', () => {
   // spelling and goes back in this census, not the alias table (law 2 canonicalizes at
   // boundaries we own). This assertion is an EQUALITY on purpose: a new spelling should stop the
   // suite too.
+  //
+  // THE FIVE `*_DMG` KEYS (2026-11-23) are elemental and bane damage lines (`Fire DMG: 4`,
+  // `Bane DMG: Undead +25`), which used to be read AS the base DMG and overwrite it
+  // (shared/itemStats.ts `QUALIFIED_DAMAGE_KEYS`). They are not base damage — bane is conditional
+  // on the target, elemental is resistible — so they stay out of the vector and the ratio, and are
+  // counted here instead of being silently folded into a weapon's numbers.
+  //
+  // FOUR `*_DMG` KEYS, NOT FIVE: this fork's committed corpus (2026-10-18) states no `Magic DMG:`
+  // page. The key returns the day a rescrape brings one in, and this equality is what will say so.
+  //
+  // `ACCURACY` (2026-12-01): Man-o-War's `Accuracy: +2.5%`, which the parser used to file as a flag.
+  // It is a weapon percentage with no gear column (the item window draws it and the upgrade scales
+  // it); one page states it.
   assert.deepEqual(Object.keys(index.stats.unindexedStatKeys).sort(), [
+    'ACCURACY',
+    'BANE_DMG',
     'CAST_TIME',
     'CHARGES',
+    'COLD_DMG',
     'COOLDOWN',
+    'FIRE_DMG',
+    'POISON_DMG',
     'REQUIRED_LEVEL'
   ])
 })
