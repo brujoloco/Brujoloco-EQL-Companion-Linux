@@ -22,6 +22,13 @@ the main theme now, so a colour swap recolours them too. Every theme is checked 
 contrast so the text stays legible at any palette you pick. 🎨
 
 
+### 0.2.39 — Rulers of Kunark
+
+- Spells read correctly again. The December client patch widened `spells_us.txt` and every spell was being parsed with no effects at all, so damage, heals and debuff numbers went missing. All 48,300 spells are back, slots and all. 🪄
+- Rulers of Kunark is live in here: Cabilis is one zone, Firiona Vie is Tomar's Terrorfields, Veksar is on the map, the era is Kunark and spell ranks go to +11.
+- The 51 to 60 disciplines show up with their class and level, read from your own spell file rather than waiting on the wiki. ⚔️
+- The Combat tab no longer spins on "Reading log…" forever. When the engine stalls or dies it now says so, and offers a bug report with the details already filled in.
+
 ### 0.2.38 — Layout Vault
 
 - Layout Vault is ready for prime time - pack your layouts, character settings and UI skins into one local ZIP, then bring them back with verified files and a backup before anything changes. 🧙
@@ -29,7 +36,7 @@ contrast so the text stays legible at any palette you pick. 🎨
 - Screenshots now have their own tab with thumbnails, so you can see your captured moments and choose which ones ride along in the export. 📸
 - Import and export have their own workspaces, with clear file contents, sizes and destinations before you commit. No cloud, no funny business, just your layout in a ZIP. ✨
 
-**[Download the current 0.2.38 release](https://github.com/brujoloco/Brujoloco-EQL-Companion-Linux/releases/tag/v0.2.38).** The previous working release, [0.2.37](https://github.com/brujoloco/Brujoloco-EQL-Companion-Linux/releases/tag/v0.2.37), remains available.
+**[Download the current 0.2.39 release](https://github.com/brujoloco/Brujoloco-EQL-Companion-Linux/releases/tag/v0.2.39).** The previous working release, [0.2.38](https://github.com/brujoloco/Brujoloco-EQL-Companion-Linux/releases/tag/v0.2.38), remains available.
 
 The full list of what was added and changed also lives **inside the app** — open **Preferences →
 What's new** and browse the release entries for the whole story. 📜
