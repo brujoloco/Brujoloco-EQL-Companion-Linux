@@ -29,6 +29,7 @@ import type { CombatFocus } from './features/combat/combatFocus'
 // The mouse's Back button (JOS-201): the app-level answer, behind whatever drill is on screen.
 import { useBackFallback } from './appBack'
 import { KEY_ONLY_VIEWS } from './keyOnlyViews'
+import RacesView from './features/races/RacesView'
 import PoskyView from './features/posky/PoskyView'
 import LootView from './features/loot/LootView'
 import LevelingView from './features/leveling/LevelingView'
@@ -151,6 +152,10 @@ function PlainView({
           every wish name links OUT to that item's Loot drill-down, the same contract the
           Exaltations tab's donor names use, so the drill's Back arrow comes home here. */}
       {view === 'wishlist' && <WishlistView key={viewKey} onOpenLoot={routing.openLoot} />}
+      {/* RACES: race-unlock progress off the achievements dump. Keyed like the rest, since the
+          dump and the faction fold are both one character's; its ways to raise a faction link out
+          to the Mobs and Quests tabs. */}
+      {view === 'races' && <RacesView key={viewKey} onOpenMob={routing.openMob} onOpenQuestPage={routing.openQuestPage} />}
       {/* The views whose whole contract is the remount key (keyOnlyViews.ts): Buffs, Timers, the
           AA planner, Items and the Level Guide. A table rather than a branch each, so this switch
           does not gain a point of complexity per tab. */}

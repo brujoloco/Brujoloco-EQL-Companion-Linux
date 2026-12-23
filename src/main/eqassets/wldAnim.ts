@@ -135,17 +135,34 @@ export function boneShortName(bone: string, code: string): string {
   return bone.startsWith(code) ? bone.slice(code.length).replace(/_DAG$/, '') : bone.replace(/_DAG$/, '')
 }
 
-/** Every frame of a 0x12 track, flattened. */
-function readTrack(body: Buffer): EqModelTrack {
+/**
+ * A rig in ANOTHER archive that may lend its clip (Half Dark Elf, 2026-11-15): the per-race
+ * archives hold one actor each, so globalhdf_chr.s3d has no P01 and no neighbour to borrow from.
+ * The lender is tried only when the actor's own WLD answers nothing, and it lends rotations only,
+ * exactly like an in-archive donor.
+ */
+export interface AnimLender {
+  wld: WldFile
+  code: string
+}
+
+/**
+ * Every frame of a 0x12 track, flattened. A scaled read (Luclin) ALWAYS carries the per-frame
+ * scale, 1s included: a frame at 1 on a bone whose bind scale is not 1 is a real change the
+ * renderer must play, and leaving `s` off would hold the bind scale instead.
+ */
+function readTrack(body: Buffer, scaled: boolean): EqModelTrack {
   const frames = body.readUInt32LE(8)
   const t: number[] = []
   const q: number[] = []
+  const s: number[] = []
   for (let f = 0; f < frames; f++) {
-    const x = trackFrameAt(body, TRACK_FRAMES_AT + f * TRACK_FRAME_BYTES)
+    const x = trackFrameAt(body, TRACK_FRAMES_AT + f * TRACK_FRAME_BYTES, scaled)
     t.push(...x.t)
     q.push(...x.q)
+    s.push(x.s ?? 1)
   }
-  return { t, q }
+  return scaled ? { t, q, s } : { t, q }
 }
 
 /** The frame delay a 0x13 reference states, when it states one. */
@@ -156,26 +173,96 @@ function frameMsOf(wld: WldFile, name: string): number | null {
 }
 
 /**
+ * THE LUCLIN NAMING (2026-11-15). The per-actor Luclin archives (global<code>_chr.s3d) name a clip's
+ * tracks `<ANIM><V><CODE><BONE>_TRACKDEF` - one more letter than the classic scheme, `V` the
+ * clip's variant (`P01A`, `P01B`) - and the ROOT track is `<ANIM><V><CODE><ANIM><V>_<CODE>_TRACKDEF`
+ * (`P01AIKMP01A_IKM_TRACKDEF`) rather than the classic `P01BAF_TRACKDEF`. Measured on all 26
+ * classic-race actors: every animated one carries both P01A and P01B, 21 frames at 100 ms, one
+ * track per bone; the idle read here is the `A` variant, `B` when an archive ever lacks it.
+ */
+const LUCLIN_VARIANTS = ['A', 'B'] as const
+
+/** How a clip's tracks are named in one WLD: the classic scheme, or Luclin's with its variant letter. */
+type TrackNaming = { scheme: 'classic' } | { scheme: 'luclin'; prefix: string }
+
+/** The 0x12 name a bone's track carries under `naming` (`short` '' is the root). */
+function trackName(naming: TrackNaming, anim: string, code: string, short: string): string {
+  if (naming.scheme === 'classic') return `${anim}${code}${short}_TRACKDEF`
+  const p = naming.prefix
+  return short === '' ? `${p}${code}${p}_${code}_TRACKDEF` : `${p}${code}${short}_TRACKDEF`
+}
+
+/** Which naming this WLD uses for `anim` on `code`, or null when it carries the clip under neither. */
+function namingOf(wld: WldFile, code: string, anim: string): TrackNaming | null {
+  if (wld.byName.has(`${anim}${code}_TRACKDEF`) || wld.byName.has(`${anim}${code}PE_TRACKDEF`)) return { scheme: 'classic' }
+  // A four-letter ask (`P01B`) names one Luclin variant exactly; a three-letter one takes A, then B.
+  const prefixes = anim.length === 4 ? [anim] : LUCLIN_VARIANTS.map((v) => `${anim}${v}`)
+  for (const prefix of prefixes) {
+    if (wld.byName.has(`${prefix}${code}${prefix}_${code}_TRACKDEF`) || wld.byName.has(`${prefix}${code}PEBIP01_TRACKDEF`)) return { scheme: 'luclin', prefix }
+  }
+  return null
+}
+
+/** Does this WLD carry `anim` for `code`, under either naming? */
+function hasClip(wld: WldFile, code: string, anim: string): boolean {
+  return namingOf(wld, code, anim) !== null
+}
+
+/**
+ * HOW GOOD `donor` IS AT LENDING ITS CLIPS TO `target`, on the same ranking `bestDonor` uses inside
+ * one archive (see the header). Exported so the Luclin lender table in ipc/eqModel.ts is pinned
+ * against the ranking by a test rather than by hand; null when the donor covers too little.
+ */
+export function lenderRank(target: Skeleton, code: string, donor: Skeleton, actor: string): number[] | null {
+  return donorRank(target, code, donor, actor)
+}
+
+/** True when rank `a` beats rank `b` (tuples compared left to right). */
+export function rankBeats(a: readonly number[], b: readonly number[]): boolean {
+  return outranks(a, b)
+}
+
+/**
  * The clip `anim` for a skeleton, tracks by bone index. Bones without a track hold their bind
  * pose. Returns null when neither the race nor the human fallback has the animation at all.
  */
 export function readAnimation(wld: WldFile, code: string, skeleton: Skeleton, anim: string): EqModelClip | null {
-  const own = wld.byName.has(`${anim}${code}_TRACKDEF`) || wld.byName.has(`${anim}${code}PE_TRACKDEF`)
-  const source = own ? code : bestDonor(wld, code, skeleton, anim)
-  if (source === null) return null
-  const borrowed = source !== code
+  const source = hasClip(wld, code, anim) ? code : bestDonor(wld, code, skeleton, anim)
+  return source === null ? null : clipFrom({ wld, code: source }, code, skeleton, anim)
+}
+
+/**
+ * `readAnimation`, and when the actor's own WLD has nothing at all, the LENDER's clip from another
+ * archive (rotations only, marked borrowed). See `AnimLender`.
+ */
+export function readAnimationOrLent(target: AnimLender & { skeleton: Skeleton }, anim: string, lender: AnimLender): EqModelClip | null {
+  const { code, skeleton } = target
+  const own = readAnimation(target.wld, code, skeleton, anim)
+  if (own !== null || !hasClip(lender.wld, lender.code, anim)) return own
+  return clipFrom(lender, code, skeleton, anim)
+}
+
+/** Read `anim` as `source.code` plays it in `source.wld`, onto `code`'s skeleton. */
+function clipFrom(source: AnimLender, code: string, skeleton: Skeleton, anim: string): EqModelClip | null {
+  const { wld } = source
+  const naming = namingOf(wld, source.code, anim)
+  if (naming === null) return null
+  const borrowed = source.code !== code
   const tracks: Record<number, EqModelTrack> = {}
   let frames = 1
   let frameMs: number | null = null
   skeleton.bones.forEach((bone, i) => {
     const short = boneShortName(bone.name, code)
-    const def = wld.byName.get(`${anim}${source}${short}_TRACKDEF`)
+    const name = trackName(naming, anim, source.code, short)
+    const def = wld.byName.get(name)
     if (def?.type !== 0x12) return
-    const track = readTrack(def.body)
+    const track = readTrack(def.body, wld.scaledTracks === true)
     const count = track.q.length / 4
+    // A borrowed track is rotations only: the target keeps its own bind offsets AND its own bind
+    // scale (no `s`, so the renderer holds what the skeleton states).
     tracks[i] = borrowed ? { t: bindTranslations(bone, count), q: track.q } : track
     frames = Math.max(frames, count)
-    frameMs ??= frameMsOf(wld, `${anim}${source}${short}_TRACK`)
+    frameMs ??= frameMsOf(wld, name.replace(/DEF$/, ''))
   })
   if (Object.keys(tracks).length === 0) return null
   return { name: borrowed ? `${anim}*` : anim, frameMs: frameMs ?? DEFAULT_FRAME_MS, frames, tracks }
