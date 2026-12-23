@@ -52,7 +52,7 @@
  */
 
 import { closeSync, copyFileSync, existsSync, fsyncSync, mkdirSync, mkdtempSync, openSync, symlinkSync, utimesSync, writeFileSync, writeSync } from 'node:fs'
-import { tmpdir } from 'node:os'
+import { homedir, tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { discoverEqRoot, rootHasLogs } from '../../src/main/log/discovery'
@@ -75,8 +75,10 @@ const SERVER = 'freeport'
 
 /**
  * The map packs, junctioned in from the real install (maps spec only). A JUNCTION, not a copy:
- * 200 MB per launch would be absurd, and a junction needs no elevation on Windows. Failure is not
- * fatal — the viewer's no-packs picker state is a correct, asserted outcome.
+ * 200 MB per launch would be absurd, and a junction needs no elevation on Windows. No packs on
+ * this machine is not fatal — the viewer's no-packs picker state is a correct, asserted outcome.
+ * A link that FAILS with packs present is fatal, because the spec downstream would read that as
+ * "this machine has no game" and skip the very assertions the packs are here to make.
  */
 function stageMaps(installDir: string): void {
   const root = realEqRoot()
@@ -84,8 +86,8 @@ function stageMaps(installDir: string): void {
   if (!packs || !existsSync(packs)) return
   try {
     symlinkSync(packs, join(installDir, 'maps'), 'junction')
-  } catch {
-    // no junction ⇒ the maps spec takes its stated no-packs branch
+  } catch (e) {
+    throw new Error(`e2e: map packs exist at ${packs} but could not be linked into the staged install — ${String(e)}`)
   }
 }
 
@@ -254,10 +256,50 @@ export function writeAchievementsDump(installDir: string, fixture: string): stri
   return at
 }
 
+/** The installer's own tail, under `Public` on Windows and inside a Wine prefix on Linux. */
+const INSTALL_TAIL = join('Daybreak Game Company', 'Installed Games', 'EverQuest Legends')
+
+/**
+ * Where a real install can be, most explicit first.
+ *
+ * This list is the whole reason `realEqRoot` works. It used to hand `discoverEqRoot` an empty
+ * `extraCandidates`, and that function probes NOTHING ELSE — the registry and drive sweep left
+ * with the Windows-only machinery — so it returned null on every machine, map packs were never
+ * junctioned in, and five specs took their no-packs branch forever while 526 map files sat on
+ * disk. `EQ_REAL_ROOT` is the override for a machine that keeps the game somewhere else.
+ */
+function realRootCandidates(): string[] {
+  const out: string[] = []
+  const explicit = process.env.EQ_REAL_ROOT
+  if (explicit) out.push(explicit)
+  if (process.platform === 'win32') {
+    const pub = process.env.PUBLIC
+    if (pub) out.push(join(pub, INSTALL_TAIL))
+    out.push(join('C:\\', 'Users', 'Public', INSTALL_TAIL))
+  } else {
+    // A Wine prefix holds the same tree under `drive_c`.
+    const prefixes = [process.env.WINEPREFIX, join(homedir(), 'GAMES', 'everquest-legends'), join(homedir(), '.wine')]
+    for (const prefix of prefixes) {
+      if (prefix) out.push(join(prefix, 'drive_c', 'users', 'Public', INSTALL_TAIL))
+    }
+  }
+  return out
+}
+
 /** The real EQ install, if this machine has one — the only source of map packs. */
 function realEqRoot(): string | null {
   // The FS half of discovery only: no `reg query` subprocesses in a test harness.
-  return discoverEqRoot({ hasLogs: rootHasLogs, extraCandidates: () => [] })
+  return discoverEqRoot({ hasLogs: rootHasLogs, extraCandidates: realRootCandidates })
+}
+
+/**
+ * Does this machine have map packs to stage? EXPORTED so a spec can tell the two readings of an
+ * empty map apart: no game installed (skip, honestly) versus a game installed whose packs are
+ * there and still drew nothing (a failure, and the only kind worth reporting).
+ */
+export function hasRealMapPacks(): boolean {
+  const root = realEqRoot()
+  return root !== null && existsSync(join(root, 'maps'))
 }
 
 /**

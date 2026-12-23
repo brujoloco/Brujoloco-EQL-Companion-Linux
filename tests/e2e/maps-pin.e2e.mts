@@ -51,7 +51,7 @@ import {
   waitHydrated
 } from './appHarness.mjs'
 import { mainWindow, makeUserData, removeUserData } from './appWindow.mjs'
-import { launchOnFixture, stageFixture, type FixtureLog } from './logFixture.mjs'
+import { hasRealMapPacks, launchOnFixture, stageFixture, type FixtureLog } from './logFixture.mjs'
 
 const NAV_MAPS = '[data-testid="nav-maps"]'
 const NAV_LOOT = '[data-testid="nav-loot"]'
@@ -236,6 +236,11 @@ async function firstLaunch(page: Page, log: FixtureLog): Promise<string | null> 
 
   const picked = await pickOtherZone(page, autoZone)
   if (picked == null) {
+    // Only a machine with no game installed may skip here; with packs staged this is the failure.
+    if (hasRealMapPacks()) {
+      check('the picker offers a second zone from the installed map packs', false, 'no second zone with packs staged')
+      return null
+    }
     note('this machine offers no second zone to pick (no EQ map packs) — the pin assertions are skipped')
     return null
   }

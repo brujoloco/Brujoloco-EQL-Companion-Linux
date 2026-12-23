@@ -50,7 +50,7 @@ import {
   waitHydrated
 } from './appHarness.mjs'
 import { mainWindow, makeUserData, removeUserData } from './appWindow.mjs'
-import { launchOnFixture, stageFixture, type FixtureLog } from './logFixture.mjs'
+import { hasRealMapPacks, launchOnFixture, stageFixture, type FixtureLog } from './logFixture.mjs'
 
 const NAV_MAPS = '[data-testid="nav-maps"]'
 const NAV_LOOT = '[data-testid="nav-loot"]'
@@ -329,6 +329,11 @@ async function firstLaunch(page: Page): Promise<{ zone: string; loc: string } | 
   await waitHydrated(page)
   const zone = await settle(() => zoneOf(page), (z) => z !== '', { timeoutMs: 30_000 })
   if (zone === '') {
+    // Only a machine with no game installed may skip here; with packs staged this is the failure.
+    if (hasRealMapPacks()) {
+      check('a zone map drew from the installed map packs', false, 'no zone with packs staged')
+      return null
+    }
     note('no map drew on this machine (no EQ map packs) — the /loc marker assertions are skipped')
     return null
   }

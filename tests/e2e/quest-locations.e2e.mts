@@ -33,7 +33,7 @@ import { join } from 'node:path'
 import type { ElectronApplication, Page } from 'playwright-core'
 import { ARTIFACTS, buildIfStale, check, countOf, dumpArtifacts, failures, note, reportRun, settle, settleGone, waitHydrated } from './appHarness.mjs'
 import { mainWindow, makeUserData, removeUserData } from './appWindow.mjs'
-import { launchOnFixture, stageFixture } from './logFixture.mjs'
+import { hasRealMapPacks, launchOnFixture, stageFixture } from './logFixture.mjs'
 
 const QUEST = 'Hate, Betrayal, and Trust'
 /** The app under test, for the window captures. */
@@ -179,6 +179,11 @@ async function stepJump(page: Page): Promise<boolean> {
   const zone = await settle(() => zoneOf(page), (z) => z === 'akanon', { timeoutMs: 30_000 })
   check('…ON AK’ANON', zone === 'akanon', zone)
   if ((await countOf(page, '[data-testid="maps-empty"]')) > 0) {
+    // Only a machine with no game installed may skip here; with packs staged this is the failure.
+    if (hasRealMapPacks()) {
+      check('…drawn from the installed map packs', false, 'maps-empty with packs staged')
+      return false
+    }
     note('no map drew on this machine (no EQ map packs) — the marker, centring and pin assertions are skipped')
     return false
   }

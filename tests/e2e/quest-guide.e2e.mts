@@ -19,7 +19,7 @@ import { join } from 'node:path'
 import type { ElectronApplication, Page } from 'playwright-core'
 import { ARTIFACTS, buildIfStale, check, countOf, dumpArtifacts, failures, note, reportRun, settle, waitHydrated } from './appHarness.mjs'
 import { mainWindow, makeUserData, removeUserData } from './appWindow.mjs'
-import { launchOnFixture, stageFixture } from './logFixture.mjs'
+import { hasRealMapPacks, launchOnFixture, stageFixture } from './logFixture.mjs'
 
 const QUEST = 'Hate, Betrayal, and Trust'
 let APP: ElectronApplication | null = null
@@ -149,6 +149,11 @@ async function stepShowOnMap(page: Page): Promise<void> {
     { timeoutMs: 20_000 }
   )
   if (drew === 'empty') {
+    // Only a machine with no game installed may skip here; with packs staged this is the failure.
+    if (hasRealMapPacks()) {
+      check('"Show on map" draws Ak\'Anon from the installed map packs', false, 'maps-empty with packs staged')
+      return
+    }
     note('no map drew on this machine (no EQ map packs) — the pin assertions are skipped')
     return
   }

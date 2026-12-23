@@ -18,7 +18,7 @@ import { join } from 'node:path'
 import type { ElectronApplication, Page } from 'playwright-core'
 import { ARTIFACTS, buildIfStale, check, countOf, dumpArtifacts, failures, note, reportRun, settle } from './appHarness.mjs'
 import { mainWindow } from './appWindow.mjs'
-import { launchOnFixture } from './logFixture.mjs'
+import { hasRealMapPacks, launchOnFixture } from './logFixture.mjs'
 
 /**
  * THE CLOCK IS PINNED (EQ_E2E_NOW, honoured only under EQ_E2E=1), so both sides of Kunark's launch
@@ -163,6 +163,14 @@ async function stepMap(page: Page): Promise<void> {
     { timeoutMs: 20_000 }
   )
   if (drew === 'empty') {
+    // The skip is for a machine with no game on it. WITH packs staged, an empty map is the failure
+    // this spec exists to catch — it must never be reported as "nothing to test here".
+    if (hasRealMapPacks()) {
+      check('the travel step draws its zone from the installed map packs', false, 'maps-empty with packs staged')
+      await page.click(NAV)
+      await appears(page, VIEW)
+      return
+    }
     note('no map drew on this machine (no EQ map packs) — the marked-exit assertions are skipped')
     await page.click(NAV)
     await appears(page, VIEW)
