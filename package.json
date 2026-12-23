@@ -38,6 +38,7 @@
     "oracle:rust-parser": "node --import tsx tests/bench/rustParity.mts",
     "oracle:rust-fold": "node --import tsx tests/bench/rustParity.mts --snapshots",
     "check:rust-factoring": "tsx scripts/checkRustFactoring.mts",
+    "perf:bench": "tsx scripts/perf-bench.mts",
     "budget:ci": "cargo test --release --manifest-path engine/Cargo.toml -p zengine --test budget the_synthetic -- --nocapture",
     "gen:engine-spell-overlay": "tsx scripts/gen-engine-spell-overlay.mts",
     "typecheck:node": "tsc --noEmit -p tsconfig.node.json",
