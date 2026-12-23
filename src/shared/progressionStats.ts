@@ -506,7 +506,7 @@ function levelSeriesIn(snap: ProgressionSnap, ctx: FoldCtx): Pick<RangeStats, 'l
 }
 
 /** Fill in each row's derived activeMs + rates. Mutates in place. */
-function finishRows(rows: ZoneRangeRow[]): void {
+export function finishRows(rows: ZoneRangeRow[]): void {
   for (const row of rows) {
     row.activeMs = Math.max(0, row.spanMs - row.idleMs - row.offlineMs)
     // ONLINE wall: the hours you were logged out of this camp are not hours it paid badly in. The

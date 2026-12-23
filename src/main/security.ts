@@ -85,6 +85,28 @@ export const EXTERNAL_LINK_ALLOWLIST: readonly ExternalLinkRule[] = [
   // (shared/feedbackReport.ts FEEDBACK_ISSUES_URL) opens a prefilled issue here. Scoped like
   // every other github entry: one subtree, nothing else under the host.
   { host: 'github.com', pathPrefix: '/brujoloco/Brujoloco-EQL-Companion-Linux' },
+  // The developer's own pages: a patch note links another note, the level guide cites one, and
+  // the Travel tab's EQ Legends connections cite /news/eql-nektropos-castle. Only the patch-notes
+  // and news subtrees; the rest of that site is not something this app links to.
+  { host: 'www.everquestlegends.com', pathPrefix: '/patch-notes' },
+  { host: 'www.everquestlegends.com', pathPrefix: '/news' },
+  // The Brewall map pack card's credit link (shared/mapPack.ts): the author's own map-files page,
+  // and nothing else on his site.
+  { host: 'www.eqmaps.info', pathPrefix: '/eq-map-files' },
+  // THE LEVEL GUIDE'S SOURCES (shared/levelingGuide/spots.ts + mechanics.ts): each spot cites the
+  // pages its advice came from, and a citation the player cannot open is not much of one. Each
+  // entry is scoped to the one page or section the guide links, never the whole site.
+  { host: 'itemlevel.net', pathPrefix: '/everquest-legends-leveling-guide' },
+  { host: 'forums.mmorpg.com', pathPrefix: '/discussion/511210' },
+  { host: 'hammackj.com', pathPrefix: '/videos/legendary-adventures' },
+  { host: 'thefriendlynecromancer.blogspot.com', pathPrefix: '/2026/08/dont-be-hatin-im-max-level-in-everquest.html' },
+  { host: 'eqlsource.com', pathPrefix: '/dungeons' },
+  { host: 'eqlegendstools.com', pathPrefix: '/zones' },
+  // YouTube is scoped to the three cited VIDEOS, by id on the short host: a `/watch` prefix would
+  // admit every video on the site, because the id rides in the query string.
+  { host: 'youtu.be', pathPrefix: '/0jByV2L0SMc' },
+  { host: 'youtu.be', pathPrefix: '/NPXjQQitVQo' },
+  { host: 'youtu.be', pathPrefix: '/Up9yqGVei-4' },
   // THE EPICS TAB'S GUIDE LINKS (shared/epics.ts EPIC_FACTS, verified 2026-12-09): each class's
   // epic 1.0 page on eqprogression.com and the site's epic index, one page each, never the site.
   // tests/epics.test.mts proves every link in that table opens.

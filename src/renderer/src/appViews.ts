@@ -16,6 +16,11 @@ export type View =
   | 'posky'
   | 'alerts'
   | 'leveling'
+  // THE LEVEL GUIDE: where to level for your level, trio, gear and solo/group - the curated
+  // community spots ranked for the trio, beside your own measured pace per zone. Its own tab
+  // rather than a Leveling panel: that tab is one scope over your log, this is a planner with
+  // inputs of its own (a level and a trio you can change).
+  | 'levelguide'
   | 'loot'
   | 'quests'
   // THE ITEMS TAB: a general lookup over every item page — name search plus category, slot, weapon
@@ -94,6 +99,8 @@ export const VIEW_LABELS: Record<View, string> = {
   posky: 'Plane of Sky',
   alerts: 'Alerts',
   leveling: 'Leveling',
+  // Two words, as a player says it; the rail draws it uppercase under the icon.
+  levelguide: 'Level Guide',
   loot: 'Loot',
   quests: 'Quests',
   items: 'Items',
@@ -139,6 +146,7 @@ const KNOWN_VIEWS: View[] = [
   'posky',
   'alerts',
   'leveling',
+  'levelguide',
   'loot',
   'quests',
   'items',

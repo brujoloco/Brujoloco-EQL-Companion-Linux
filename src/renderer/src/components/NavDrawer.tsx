@@ -20,6 +20,7 @@ import {
   PreferencesMark,
   QuestsMark,
   ItemsMark,
+  LevelGuideMark,
   EpicsMark,
   TravelMark,
   TimersMark,
@@ -174,6 +175,9 @@ const ROWS: NavRow[] = [
   { view: 'posky', icon: <PoskyMark /> },
   { view: 'alerts', icon: <AlertsMark /> },
   { view: 'leveling', icon: <LevelingMark /> },
+  // LEVEL GUIDE: where to level next. Directly under Leveling because it is the forward half of
+  // the same question - Leveling measures where you have been, this says where to go.
+  { view: 'levelguide', icon: <LevelGuideMark /> },
   { view: 'buffs', icon: <BuffsMark /> },
   // Respawn clocks (JOS-194) sit beside Buffs because both tabs are the same shape of answer —
   // a list of things counting down — and a player checking one is usually checking the other.

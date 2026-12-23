@@ -198,6 +198,17 @@ export function ItemsMark(p: SvgIconProps): JSX.Element {
   )
 }
 
+/** Level Guide - a signpost pointing up the road: where to level next. */
+export function LevelGuideMark(p: SvgIconProps): JSX.Element {
+  return (
+    <Mark {...p}>
+      <path d="M12 21V3" />
+      <path d="M12 5h6.5l2 2-2 2H12" />
+      <path d="M12 12H5.5l-2 2 2 2H12" />
+    </Mark>
+  )
+}
+
 /** Epics - one upright blade with a glint beside its tip: the weapon the quest ends in. */
 export function EpicsMark(p: SvgIconProps): JSX.Element {
   return (

@@ -167,6 +167,11 @@ export interface ProgressionSnap {
   windowStart: number
   /** how many samples the caps have dropped, across all capped columns (0 until one bites). */
   dropped: number
+  /**
+   * CONFIRMED reincarnation instants (shared/reincarnation.ts) — where a new life's level bar
+   * starts at 1. Uncapped like the dings; ABSENT on a character that never reincarnated.
+   */
+  rebirthTs?: number[]
 }
 
 /**

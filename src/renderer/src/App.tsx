@@ -45,6 +45,7 @@ import OverviewView from './features/overview/OverviewView'
 import AlertsView from './features/alerts/AlertsView'
 import BuffsView from './features/buffs/BuffsView'
 import ItemsView from './features/items/ItemsView'
+import LevelGuideView from './features/levelguide/LevelGuideView'
 import TimersView from './features/timers/TimersView'
 import PreferencesView from './features/preferences/PreferencesView'
 // TWO FACTS THE PREFERENCES SNAPSHOT CANNOT LEARN FROM A CARD: what the X does (JOS-139 — the tray
@@ -156,6 +157,9 @@ function PlainView({
           form in session storage and opens rows in its own dialog, so the remount key is all it
           needs from the app. */}
       {view === 'items' && <ItemsView key={viewKey} />}
+      {/* LEVEL GUIDE: reads the character's level, loadout and progression series from the modules
+          and keeps its own inputs in renderer storage, so the remount key is all it needs. */}
+      {view === 'levelguide' && <LevelGuideView key={viewKey} />}
       {view === 'buffs' && <BuffsView key={viewKey} />}
       {/* Respawn clocks (JOS-194). Character-scoped like the rest: the remount `key` is the
           whole contract, since the watch list lives in the store and the clocks are re-derived

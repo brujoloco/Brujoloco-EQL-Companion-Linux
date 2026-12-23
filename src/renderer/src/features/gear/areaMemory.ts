@@ -120,6 +120,11 @@ export const AREA_FORM_TIER = {
   'eq.items.search': 'session',
   /** the six dropdowns, `shared/itemBrowse.ts sanitizeItemFilters` */
   'eq.items.filters': 'session',
+  // ---- the Level Guide tab ----
+  /** gear level and solo/group, `shared/levelingGuide/form.ts sanitizeGuidePrefs` - chosen, so restart */
+  'eq.levelguide.prefs': 'restart',
+  /** a typed level or a changed trio - about the character on screen, so session only */
+  'eq.levelguide.override': 'session',
   // ---- the Travel tab ----
   /** avoid boats/zones and the self-travel switches, `shared/travel/options.ts sanitizeTravelOptions` - chosen, so restart */
   'eq.travel.options': 'restart',

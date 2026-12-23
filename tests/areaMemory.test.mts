@@ -45,6 +45,12 @@ import {
 } from '../src/shared/travel/options'
 import { sanitizeEpicClass } from '../src/shared/epics'
 import { EMPTY_ITEM_FILTERS, sanitizeItemFilters } from '../src/shared/itemBrowse'
+import {
+  DEFAULT_GUIDE_PREFS,
+  EMPTY_GUIDE_OVERRIDE,
+  sanitizeGuideOverride,
+  sanitizeGuidePrefs
+} from '../src/shared/levelingGuide/form'
 import { DEFAULT_GEAR_FILTERS, DEFAULT_GEAR_SORT } from '../src/renderer/src/features/gear/gearFilter'
 import { PICKABLE_COLUMNS } from '../src/renderer/src/features/gear/gearColumns'
 import {
@@ -106,7 +112,7 @@ const BROWSE_FALLBACK: BrowseFormMemory = { socket: 'proc', slot: null, trioOnly
 
 test('the restart split is a table, and every key in it is on one of exactly two tiers', () => {
   const keys = Object.keys(AREA_FORM_TIER) as AreaFormKey[]
-  assert.equal(keys.length, 17, 'eleven fields were added by JOS-329, the Build profile made twelve, the Travel tab fourteen, the Epics tab fifteen and the Items tab seventeen — update this test when a thirteenth is')
+  assert.equal(keys.length, 19, 'eleven fields were added by JOS-329, the Build profile made twelve, the Items tab fourteen, the Level Guide sixteen, the Travel tab eighteen, the Epics tab fifteen and the Items tab seventeen — update this test when a thirteenth is')
   for (const key of keys) {
     const tier = tierOf(key)
     assert.ok(tier === 'restart' || tier === 'session', `${key} is on an unknown tier ${tier}`)
@@ -135,6 +141,7 @@ test('WHAT YOU CHOSE IS RESTART-SCOPED — including the slider, whose old law s
     'eq.gear.classes',
     'eq.gear.upgrade',
     'eq.planner.filters',
+    'eq.levelguide.prefs',
     'eq.travel.options'
   ]
   for (const key of chosen) assert.equal(tierOf(key), 'restart', `${key} must survive a restart`)
@@ -188,6 +195,8 @@ const READERS: Reader[] = [
   { key: 'eq.build.profile', read: sanitizeBuildProfile, fallback: 'tank' },
   { key: 'eq.items.search', read: sanitizeSearch, fallback: '', legal: anyString },
   { key: 'eq.items.filters', read: sanitizeItemFilters, fallback: EMPTY_ITEM_FILTERS },
+  { key: 'eq.levelguide.prefs', read: sanitizeGuidePrefs, fallback: DEFAULT_GUIDE_PREFS },
+  { key: 'eq.levelguide.override', read: sanitizeGuideOverride, fallback: EMPTY_GUIDE_OVERRIDE },
   { key: 'eq.travel.options', read: sanitizeTravelOptions, fallback: DEFAULT_TRAVEL_OPTIONS },
   { key: 'eq.travel.route', read: sanitizeTravelRoute, fallback: EMPTY_TRAVEL_ROUTE },
   { key: 'eq.epics.class', read: sanitizeEpicClass, fallback: null }
